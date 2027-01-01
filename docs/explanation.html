@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>twlottopick — Mathematical Monograph &amp; Formal Proofs (39 &amp; 49 樂合彩)</title>
+  <meta name="description" content="Self-contained mathematical monograph presenting exact covering designs, proofs, SVG structural diagrams, Lean 4 / TLA+ / C++ verification, and tax-adjusted economics for Taiwan Lottery 39 樂合彩 and 49 樂合彩 (pick-2, pick-3, pick-4).">
+  <style>
+    :root {
+      --bg: hsl(40, 28%, 97%);
+      --bg-subtle: hsl(38, 22%, 93%);
+      --surface: hsl(40, 35%, 99%);
+      --surface-alt: hsl(39, 25%, 95%);
+      --ink: hsl(220, 25%, 14%);
+      --ink-secondary: hsl(220, 12%, 42%);
+      --ink-muted: hsl(220, 10%, 54%);
+      --border: hsl(36, 18%, 84%);
+      --border-strong: hsl(35, 16%, 72%);
+      --c39: hsl(12, 76%, 48%);
+      --c39-soft: hsl(12, 70%, 94%);
+      --c39-ink: hsl(12, 76%, 35%);
+      --c49: hsl(208, 72%, 35%);
+      --c49-soft: hsl(208, 55%, 93%);
+      --c49-ink: hsl(208, 74%, 26%);
+      --amber: hsl(38, 88%, 44%);
+      --amber-soft: hsl(40, 92%, 92%);
+      --amber-ink: hsl(36, 86%, 28%);
+      --sage: hsl(152, 52%, 34%);
+      --sage-soft: hsl(152, 42%, 92%);
+      --sage-ink: hsl(152, 56%, 24%);
+      --font-serif: Georgia, "Noto Serif TC", "Songti TC", "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --radius: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: hsl(222, 22%, 11%);
+      --bg-subtle: hsl(222, 20%, 14%);
+      --surface: hsl(222, 19%, 15%);
+      --surface-alt: hsl(222, 18%, 19%);
+      --ink: hsl(38, 22%, 92%);
+      --ink-secondary: hsl(218, 14%, 68%);
+      --ink-muted: hsl(218, 12%, 54%);
+      --border: hsl(220, 16%, 25%);
+      --border-strong: hsl(220, 16%, 35%);
+      --c39: hsl(12, 78%, 58%);
+      --c39-soft: hsl(12, 42%, 20%);
+      --c39-ink: hsl(12, 85%, 76%);
+      --c49: hsl(204, 68%, 52%);
+      --c49-soft: hsl(206, 42%, 19%);
+      --c49-ink: hsl(204, 80%, 76%);
+      --amber-soft: hsl(38, 44%, 20%);
+      --amber-ink: hsl(40, 92%, 76%);
+      --sage-soft: hsl(152, 34%, 18%);
+      --sage-ink: hsl(152, 54%, 74%);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--c49-ink); text-underline-offset: 2px; }
+    a:hover { color: var(--c49); }
+    code, pre { font-family: var(--font-mono); }
+    code {
+      background: var(--bg-subtle);
+      padding: 0.1rem 0.34rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.78rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .topbar-nav {
+      display: flex;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .topbar-nav a { text-decoration: none; color: var(--ink-secondary); }
+    .topbar-nav a:hover { color: var(--ink); }
+    .btn {
+      padding: 0.38rem 0.78rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--bg-subtle); }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header.doc-hero {
+      border-bottom: 2px solid var(--border-strong);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    header.doc-hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      line-height: 1.22;
+      margin: 0 0 0.65rem;
+      letter-spacing: -0.015em;
+    }
+    .lead {
+      font-size: 1.05rem;
+      color: var(--ink-secondary);
+      max-width: 72ch;
+      margin: 0;
+    }
+    h2 {
+      font-family: var(--font-serif);
+      font-size: 1.48rem;
+      margin: 2.6rem 0 0.7rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      margin: 1.45rem 0 0.45rem;
+    }
+    p { max-width: 76ch; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.35rem;
+      margin: 1.15rem 0;
+    }
+    .callout {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.9rem 1.1rem;
+      margin: 1.05rem 0;
+      font-size: 0.93rem;
+    }
+    .eq {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.78rem 1.05rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      overflow-x: auto;
+      margin: 0.9rem 0;
+    }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 0.56rem 0.72rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .tag {
+      display: inline-block;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-exact { background: var(--sage-soft); color: var(--sage-ink); }
+    .tag-open { background: var(--amber-soft); color: var(--amber-ink); }
+    .tag-39 { background: var(--c39-soft); color: var(--c39-ink); }
+    .tag-49 { background: var(--c49-soft); color: var(--c49-ink); }
+    .figure {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin: 1.25rem 0;
+      text-align: center;
+    }
+    .figure svg { max-width: 100%; height: auto; display: inline-block; }
+    .figcaption {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      margin-top: 0.55rem;
+      text-align: left;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    .hist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1.1rem 0;
+    }
+    .proof-tabs {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      margin: 1.1rem 0;
+    }
+    .proof-tab {
+      padding: 0.52rem 0.9rem;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .proof-tab[aria-selected="true"] {
+      color: var(--c49-ink);
+      border-bottom-color: var(--c49);
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+    .calc-tile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+    }
+    .calc-label {
+      font-size: 0.73rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .calc-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+    footer {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 2.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    @media (max-width: 780px) {
+      .split, .hist-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar" aria-label="Monograph navigation">
+    <div class="topbar-inner">
+      <div class="topbar-nav">
+        <a href="#executive-summary">1. Summary</a>
+        <a href="#rules-unification">2. Rules &amp; Duality</a>
+        <a href="#constructions">3. Proofs &amp; Diagrams</a>
+        <a href="#verification">4. Verification</a>
+        <a href="#economics">5. Economics &amp; Tax</a>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <a id="link-webapp" class="btn" href="../webapp/index.html">Open Web Studio</a>
+        <button id="btn-mono-theme" class="btn" type="button" aria-pressed="false">Dark Ink</button>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <header class="doc-hero">
+      <h1>Minimum-Bet Guaranteed-Win Designs for Taiwan Lottery 39 樂合彩 &amp; 49 樂合彩</h1>
+      <p class="lead">A self-contained mathematical monograph unifying the exact Turán numbers <code>T(v,p,k)</code> across all six full-match lottery games (<code>二合 / 三合 / 四合</code>), complete with constructive proofs, structural diagrams, Lean&nbsp;4 formal proofs, TLA+ exhaustive model checking, C++17 OpenMP draw histograms, and exact Taiwan tax-adjusted economics.</p>
+    </header>
+
+    <!-- Section 1: Executive Summary -->
+    <section id="executive-summary">
+      <h2>1. Executive Summary</h2>
+      <p>What is the smallest number of NT$25 bets that guarantees <strong>at least one winning bet on every single possible draw</strong> of Taiwan Lottery’s <code>39 樂合彩</code> (5 balls drawn from 39) and <code>49 樂合彩</code> (6 main balls drawn from 49, excluding the special ball)? Because every prize tier requires matching <em>all</em> picked numbers (<code>t = k</code>), the problem reduces identically to the classical <strong>Turán hypergraph problem</strong> <code>T(v,p,k)</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Problem</th>
+              <th class="num">Min / Best Bets</th>
+              <th class="num">Cost (NT$)</th>
+              <th class="num">Uncond. LB</th>
+              <th class="num">Cond. LB</th>
+              <th>Status</th>
+              <th class="num">Uncovered</th>
+              <th class="num">BE Prob (Cash)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag tag-39">39</span> <strong>39 樂合彩 二合</strong></td>
+              <td><code>T(39,5,2)</code></td>
+              <td class="num"><strong>171</strong></td>
+              <td class="num">4,275</td>
+              <td class="num">171</td>
+              <td class="num">171</td>
+              <td><span class="tag tag-exact">PROVEN EXACT</span></td>
+              <td class="num">0 / 575,757</td>
+              <td class="num">13.831%</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-49">49</span> <strong>49 樂合彩 二合</strong></td>
+              <td><code>T(49,6,2)</code></td>
+              <td class="num"><strong>216</strong></td>
+              <td class="num">5,400</td>
+              <td class="num">216</td>
+              <td class="num">216</td>
+              <td><span class="tag tag-exact">PROVEN EXACT</span></td>
+              <td class="num">0 / 13,983,816</td>
+              <td class="num">6.384%</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-39">39</span> <strong>39 樂合彩 三合</strong></td>
+              <td><code>T(39,5,3)</code></td>
+              <td class="num"><strong>2,100</strong></td>
+              <td class="num">52,500</td>
+              <td class="num">1,875</td>
+              <td class="num">2,100</td>
+              <td><span class="tag tag-open">OPEN</span></td>
+              <td class="num">0 / 575,757</td>
+              <td class="num">1.973%</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-49">49</span> <strong>49 樂合彩 三合</strong></td>
+              <td><code>T(49,6,3)</code></td>
+              <td class="num"><strong>2,679</strong></td>
+              <td class="num">66,975</td>
+              <td class="num">2,279</td>
+              <td class="num">—</td>
+              <td><span class="tag tag-open">OPEN</span></td>
+              <td class="num">0 / 13,983,816</td>
+              <td class="num">9.443%</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-39">39</span> <strong>39 樂合彩 四合</strong></td>
+              <td><code>T(39,5,4)</code></td>
+              <td class="num"><strong>24,111</strong></td>
+              <td class="num">602,775</td>
+              <td class="num">21,740</td>
+              <td class="num">—</td>
+              <td><span class="tag tag-open">OPEN</span></td>
+              <td class="num">0 / 575,757</td>
+              <td class="num">4.712%</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-49">49</span> <strong>49 樂合彩 四合</strong></td>
+              <td><code>T(49,6,4)</code></td>
+              <td class="num"><strong>30,797</strong></td>
+              <td class="num">769,925</td>
+              <td class="num">22,331</td>
+              <td class="num">—</td>
+              <td><span class="tag tag-open">OPEN</span></td>
+              <td class="num">0 / 13,983,816</td>
+              <td class="num">10.618%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Key highlights:</strong> Pick-2 is completely solved with uniqueness proven in Lean&nbsp;4 (without Mathlib or axioms). For <code>39-pick-3</code>, Bluskov–de&nbsp;Heer–Sidorenko’s 3×3 induced-<code>C₅</code>-free grid hits Goodman’s minimum <code>M(39) = 2,100</code>. For <code>49-pick-3</code>, three structurally unrelated families (Kostochka, FdF, and Sidorenko’s <code>Z₅</code> 5-ring) all tie at <code>2,679</code> (38.0% smaller than the naive 2-clique <code>4,324</code>). For <code>39-pick-4</code>, all three Marshall Hall equivalence classes of order-20 Hadamard matrices produce <code>24,111</code>-bet parity covers. For <code>49-pick-4</code>, optimizing the <code>AG(3,2) = F₂³</code> expansion over all 103 partitions and 135 <code>AGL(3,2)</code> orbits yields <strong><code>30,797</code></strong>—beating Sidorenko’s published Example&nbsp;3.4 (<code>30,808</code>) by 11 bets.</p>
+    </section>
+
+    <!-- Section 2: Official Rules & Unification -->
+    <section id="rules-unification">
+      <h2>2. Official Rules, Unification &amp; External Benchmarks</h2>
+      <p>Under official Taiwan Lottery rules for <code>39 樂合彩</code> and <code>49 樂合彩</code>:</p>
+      <ul>
+        <li><strong>Bet unit:</strong> NT$25 per bet for all pick sizes (<code>二合</code> k=2, <code>三合</code> k=3, <code>四合</code> k=4).</li>
+        <li><strong>Draw source:</strong> <code>39 樂合彩</code> shares the <code>今彩539</code> draw (5 balls from <code>01–39</code>, <code>C(39,5) = 575,757</code> draws). <code>49 樂合彩</code> shares the <strong>6 main balls</strong> of <code>大樂透</code> from <code>01–49</code> (<code>C(49,6) = 13,983,816</code> draws); the special/bonus ball is explicitly <strong>excluded</strong>.</li>
+        <li><strong>Full match required (<code>t = k</code>):</strong> Unlike standard lotteries that award a minimum prize for matching 2 or 3 balls out of a larger ticket, <code>樂合彩</code> pays <em>only</em> when every number on the bet appears in the draw.</li>
+      </ul>
+
+      <div class="eq">
+        Duality Theorem:   L(v, k, p, k)  =  T(v, p, k)  =  C(v, v−k, v−p)
+      </div>
+      <p>Here <code>L(v, k, p, t)</code> is the minimum number of <code>k</code>-bets guaranteeing at least one <code>t</code>-match against any <code>p</code>-draw from <code>v</code> balls, <code>T(v, p, k)</code> is the Turán number (smallest <code>k</code>-uniform hypergraph hitting every <code>p</code>-subset), and <code>C(v, a, b)</code> is the covering design number. Taking complements maps every <code>k</code>-bet <code>B</code> to <code>V \ B</code> and every <code>p</code>-draw <code>D</code> to <code>V \ D</code>; thus <code>B ⊆ D ⇔ (V \ D) ⊆ (V \ B)</code>, formalized in Lean&nbsp;4 in <code>TwLottoPick/Basic.lean</code>.</p>
+
+      <h3>Comparison to Roger’s <code>twlotto.vercel.app</code> &amp; Cushing–Stewart (2023)</h3>
+      <p>Popular lottery-wheeling guides—including Roger’s YouTube video <code>Hzcn6Ti-oJk</code> (<em>Lottery Problem</em>, <em>Lottery Wheeling</em>, <em>Lottery Design</em>) and companion site <code>twlotto.vercel.app</code>, as well as Cushing &amp; Stewart’s (2023) UK 6/59 result—solve the <em>partial-match</em> problem (<code>t &lt; k</code>), where a single ticket covers many more draws:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lottery Game</th>
+              <th>Parameters (v, k, p, t)</th>
+              <th>Match Type</th>
+              <th class="num">Min / Best Bets</th>
+              <th>Source / Method</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>今彩539 (Jincai 539)</td>
+              <td>(39, 5, 5, 2)</td>
+              <td>Partial match (t=2 of 5)</td>
+              <td class="num">23</td>
+              <td><code>twlotto.vercel.app</code> (Roger)</td>
+            </tr>
+            <tr>
+              <td>大樂透 (Big Lotto 6/49)</td>
+              <td>(49, 6, 6+1, 3)</td>
+              <td>Partial match incl. bonus ball</td>
+              <td class="num">117</td>
+              <td><code>twlotto.vercel.app</code> (Roger)</td>
+            </tr>
+            <tr>
+              <td>威力彩 (Power Lotto)</td>
+              <td>(38, 6, 6, 3) + Zone&nbsp;2</td>
+              <td>Partial match (t=3 of 6)</td>
+              <td class="num">28</td>
+              <td><code>twlotto.vercel.app</code> (Roger)</td>
+            </tr>
+            <tr>
+              <td>UK National Lottery 6/59</td>
+              <td>(59, 6, 6, 2)</td>
+              <td>Partial match (t=2 of 6)</td>
+              <td class="num">27</td>
+              <td>Cushing &amp; Stewart (2023) — Fano planes + triangles</td>
+            </tr>
+            <tr>
+              <td><strong>39 樂合彩 二合/三合/四合</strong></td>
+              <td>(39, k, 5, k)</td>
+              <td><strong>Full match (t = k)</strong></td>
+              <td class="num"><strong>171 / 2,100 / 24,111</strong></td>
+              <td>This work (<code>twlottopick</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>49 樂合彩 二合/三合/四合</strong></td>
+              <td>(49, k, 6, k)</td>
+              <td><strong>Full match (t = k)</strong></td>
+              <td class="num"><strong>216 / 2,679 / 30,797</strong></td>
+              <td>This work (<code>twlottopick</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>Why are <code>樂合彩</code> bet counts so much larger?</strong> In <code>Cushing &amp; Stewart</code>, each 6-number ticket contains <code>C(6,2)=15</code> pairs, so 27 tickets cover 405 pairs against 6-ball draws. In <code>39 樂合彩 二合</code>, each bet is only a single pair (<code>k=2</code>), requiring <code>171</code> bets even for the smallest game—and full-match pick-4 has <code>C(39,4)=82,251</code> or <code>C(49,4)=211,876</code> possible bets!
+      </div>
+    </section>
+
+    <!-- Section 3: Complete Proofs & SVG Diagrams -->
+    <section id="constructions">
+      <h2>3. Complete Proofs &amp; Structural Diagrams</h2>
+      <p>Use the tabs below to jump directly to any construction, or scroll straight through all five proofs.</p>
+
+      <div class="proof-tabs" role="tablist" aria-label="Proof sections">
+        <button class="proof-tab" type="button" data-sec="all" aria-selected="true">Show All</button>
+        <button class="proof-tab" type="button" data-sec="sec-pick2" aria-selected="false">Pick-2 (171 &amp; 216)</button>
+        <button class="proof-tab" type="button" data-sec="sec-39p3" aria-selected="false">39-pick-3 (2,100)</button>
+        <button class="proof-tab" type="button" data-sec="sec-49p3" aria-selected="false">49-pick-3 (2,679)</button>
+        <button class="proof-tab" type="button" data-sec="sec-39p4" aria-selected="false">39-pick-4 (24,111)</button>
+        <button class="proof-tab" type="button" data-sec="sec-49p4" aria-selected="false">49-pick-4 (30,797)</button>
+      </div>
+
+      <!-- 3.1 Pick-2 -->
+      <article id="sec-pick2" class="card proof-section">
+        <h3>3.1 Pick-2: Turán’s Theorem &amp; Uniqueness — <code>T(39,5,2) = 171</code> &amp; <code>T(49,6,2) = 216</code></h3>
+        <p>A collection of pairs hits every <code>p</code>-subset if and only if its complement graph <code>Ḡ</code> contains no independent set of size <code>p</code>—equivalently, the bet graph <code>G</code> has independence number <code>α(G) ≤ p − 1</code>. By <strong>Turán’s Theorem</strong> (applied to the complement <code>Ḡ</code> with clique number <code>ω(Ḡ) ≤ p − 1</code>), the number of edges in <code>G</code> is uniquely minimized when <code>G</code> is the disjoint union of <code>p − 1</code> balanced cliques whose sizes differ by at most 1.</p>
+        <div class="eq">
+          39 樂合彩 二合 (p=5 → 4 cliques):  (10, 10, 10, 9)    ⇒ 3·C(10,2) + C(9,2) = 135 + 36 = 171 bets<br>
+          49 樂合彩 二合 (p=6 → 5 cliques):  (10, 10, 10, 10, 9) ⇒ 4·C(10,2) + C(9,2) = 180 + 36 = 216 bets
+        </div>
+        <p><strong>Integer convexity proof of uniqueness:</strong> If two cliques have sizes <code>a ≥ b + 2</code>, shifting one vertex reduces edges by <code>(a−1) − b = a − b − 1 ≥ 1</code>. Using fewer than <code>p−1</code> cliques strictly increases bets (<code>3</code> cliques for 39 gives <code>(13,13,13) = 234</code>; <code>4</code> cliques for 49 gives <code>(13,12,12,12) = 276</code>). Using <code>p</code> cliques fails because picking one ball per clique yields an uncovered draw.</p>
+        <p><strong>Exact labelled solution counts</strong> (computed and bijectively unranked via BigInt in <code>webapp/engine.js</code> and <code>core/unrank.py</code>):</p>
+        <ul>
+          <li><code>39-pick-2</code>: <code>39! / (10!³ · 9! · 3!)</code> = <strong><code>196,056,702,961,398,759,480</code></strong> distinct optimal bet sets.</li>
+          <li><code>49-pick-2</code>: <code>49! / (10!⁴ · 9! · 4!)</code> = <strong><code>402,789,797,982,510,165,934,296,910,320</code></strong> distinct optimal bet sets.</li>
+        </ul>
+
+        <div class="figure">
+          <svg viewBox="0 0 720 190" role="img" aria-label="4-slip and 5-slip system-bet partition diagram">
+            <text x="175" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">39 樂合彩 二合 — 4 System-Bet Slips (171 bets)</text>
+            <g font-family="monospace" font-size="8.5">
+              <rect x="18" y="34" width="76" height="122" rx="6" fill="none" stroke="#c9492f" stroke-dasharray="4 3" stroke-width="1.6"/>
+              <text x="56" y="52" text-anchor="middle" font-weight="700" fill="#c9492f">Slip 1 · K10</text>
+              <text x="56" y="72" text-anchor="middle" font-size="9.5" fill="currentColor">01..10</text>
+              <text x="56" y="96" text-anchor="middle" font-size="9.5" fill="currentColor">45 bets</text>
+              <text x="56" y="114" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">NT$1,125</text>
+
+              <rect x="100" y="34" width="76" height="122" rx="6" fill="none" stroke="#1a669c" stroke-dasharray="4 3" stroke-width="1.6"/>
+              <text x="138" y="52" text-anchor="middle" font-weight="700" fill="#1a669c">Slip 2 · K10</text>
+              <text x="138" y="72" text-anchor="middle" font-size="9.5" fill="currentColor">11..20</text>
+              <text x="138" y="96" text-anchor="middle" font-size="9.5" fill="currentColor">45 bets</text>
+              <text x="138" y="114" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">NT$1,125</text>
+
+              <rect x="182" y="34" width="76" height="122" rx="6" fill="none" stroke="#2b8a5e" stroke-dasharray="4 3" stroke-width="1.6"/>
+              <text x="220" y="52" text-anchor="middle" font-weight="700" fill="#2b8a5e">Slip 3 · K10</text>
+              <text x="220" y="72" text-anchor="middle" font-size="9.5" fill="currentColor">21..30</text>
+              <text x="220" y="96" text-anchor="middle" font-size="9.5" fill="currentColor">45 bets</text>
+              <text x="220" y="114" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">NT$1,125</text>
+
+              <rect x="264" y="34" width="72" height="122" rx="6" fill="none" stroke="#c9860e" stroke-dasharray="4 3" stroke-width="1.6"/>
+              <text x="300" y="52" text-anchor="middle" font-weight="700" fill="#c9860e">Slip 4 · K9</text>
+              <text x="300" y="72" text-anchor="middle" font-size="9.5" fill="currentColor">31..39</text>
+              <text x="300" y="96" text-anchor="middle" font-size="9.5" fill="currentColor">36 bets</text>
+              <text x="300" y="114" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">NT$900</text>
+            </g>
+            <line x1="358" y1="22" x2="358" y2="165" stroke="var(--border-strong)" stroke-width="1"/>
+            <text x="540" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">49 樂合彩 二合 — 5 System-Bet Slips (216 bets)</text>
+            <g font-family="monospace" font-size="9.5">
+              <rect x="380" y="34" width="58" height="122" rx="6" fill="none" stroke="#c9492f" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="409" y="52" text-anchor="middle" font-weight="700" fill="#c9492f">K10</text>
+              <text x="409" y="76" text-anchor="middle" fill="currentColor">01..10</text>
+              <text x="409" y="98" text-anchor="middle" fill="currentColor">45</text>
+
+              <rect x="446" y="34" width="58" height="122" rx="6" fill="none" stroke="#1a669c" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="475" y="52" text-anchor="middle" font-weight="700" fill="#1a669c">K10</text>
+              <text x="475" y="76" text-anchor="middle" fill="currentColor">11..20</text>
+              <text x="475" y="98" text-anchor="middle" fill="currentColor">45</text>
+
+              <rect x="512" y="34" width="58" height="122" rx="6" fill="none" stroke="#2b8a5e" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="541" y="52" text-anchor="middle" font-weight="700" fill="#2b8a5e">K10</text>
+              <text x="541" y="76" text-anchor="middle" fill="currentColor">21..30</text>
+              <text x="541" y="98" text-anchor="middle" fill="currentColor">45</text>
+
+              <rect x="578" y="34" width="58" height="122" rx="6" fill="none" stroke="#c9860e" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="607" y="52" text-anchor="middle" font-weight="700" fill="#c9860e">K10</text>
+              <text x="607" y="76" text-anchor="middle" fill="currentColor">31..40</text>
+              <text x="607" y="98" text-anchor="middle" fill="currentColor">45</text>
+
+              <rect x="644" y="34" width="56" height="122" rx="6" fill="none" stroke="#7b5b43" stroke-dasharray="4 3" stroke-width="1.5"/>
+              <text x="672" y="52" text-anchor="middle" font-weight="700" fill="#7b5b43">K9</text>
+              <text x="672" y="76" text-anchor="middle" fill="currentColor">41..49</text>
+              <text x="672" y="98" text-anchor="middle" fill="currentColor">36</text>
+            </g>
+            <text x="360" y="178" text-anchor="middle" font-size="10.5" fill="var(--ink-secondary)">Zero edges between slips · Pigeonhole guarantees ≥ 1 winning pair on every draw.</text>
+          </svg>
+          <p class="figcaption"><strong>Figure 1:</strong> Practical <code>系統包牌</code> retailer slip layout for both exact pick-2 games. Marking 4 system slips covers all 575,757 draws of <code>39 樂合彩</code>; marking 5 system slips covers all 13,983,816 draws of <code>49 樂合彩</code>.</p>
+        </div>
+      </article>
+
+      <!-- 3.2 39-pick-3 -->
+      <article id="sec-39p3" class="card proof-section">
+        <h3>3.2 39-pick-3: Induced-<code>C₅</code>-Free Graphs &amp; Goodman’s Minimum — <code>T(39,5,3) ≤ 2,100</code></h3>
+        <p><strong>Ramsey <code>C₅</code> Theorem:</strong> Among all <code>2¹⁰ = 1,024</code> simple graphs on 5 vertices, the <em>only</em> graphs containing neither a triangle (<code>K₃</code>) nor an independent triple (<code>K̄₃</code>) are the 12 labelled copies of the 5-cycle <code>C₅</code>. Therefore, if a 39-vertex graph <code>G</code> is <strong>induced-<code>C₅</code>-free</strong>, taking the union of all triangles and all independent triples produces a valid 100%-covering 3-uniform hypergraph for every 5-draw!</p>
+        <div class="eq">
+          Goodman’s Identity:   T(G) + A(G)  =  C(n,3) − ½ · Σᵢ dᵢ(n − 1 − dᵢ)<br>
+          For n = 39:           M(39) = 9,139 − ½ · (18·20 + 38·19·19) = 9,139 − 7,039 = 2,100
+        </div>
+        <p>Because 39 is odd, an exact 19-regular graph cannot exist (<code>39×19</code> is odd). The unique optimal degree sequence minimizing <code>T(G)+A(G)</code> is <code>(18, 19³⁸)</code> (or its complement <code>(20, 19³⁸)</code>). Using Bluskov–de&nbsp;Heer–Sidorenko’s (2023) <strong>3×3 Rook’s grid substitution</strong>—joining all pairs of cells in the same row or column and placing regular induced-<code>C₅</code>-free graphs inside each cell (with one Lemma&nbsp;9 almost-regular cell <code>(3,1) = K₂ + K₁</code> at <code>(0,0)</code>)—we achieve exactly <code>2,100</code> bets across multiple non-isomorphic grid classes:</p>
+        <ul>
+          <li><strong>Optimal 3×3 grid (<code>2,100</code>):</strong> <code>ns = [[3,4,4],[5,4,3],[5,5,6]]</code>, <code>ds = [[1,3,3],[4,2,0],[0,0,2]]</code> (4 distinct sampled invariant classes + complement).</li>
+          <li><strong>Near-optimal <code>AG(2,3) / M(39)+1</code> (<code>2,101</code>):</strong> degree sequence <code>(18, 20, 20, 19³⁶)</code> — 1 bet above Goodman’s minimum.</li>
+          <li><strong>2-clique baseline (<code>2,109</code>):</strong> <code>C(20,3) + C(19,3) = 1,140 + 969</code> — 9 bets above <code>2,100</code>.</li>
+          <li><strong>Unconditional KNS lower bound:</strong> <code>1,875</code> (formalized in Lean&nbsp;4). Conditional on triangle+anti-triangle structure, <code>2,100</code> is exact.</li>
+        </ul>
+
+        <div class="figure">
+          <svg viewBox="0 0 460 278" role="img" aria-label="3x3 Rook grid induced-C5-free graph for 39-pick-3">
+            <g stroke="currentColor" opacity="0.16" stroke-width="8">
+              <line x1="70" y1="62" x2="390" y2="62"/><line x1="70" y1="142" x2="390" y2="142"/><line x1="70" y1="222" x2="390" y2="222"/>
+              <line x1="100" y1="36" x2="100" y2="248"/><line x1="230" y1="36" x2="230" y2="248"/><line x1="360" y1="36" x2="360" y2="248"/>
+            </g>
+            <g font-family="monospace" font-size="10">
+              <rect x="44" y="30" width="112" height="64" rx="6" fill="var(--surface)" stroke="#c9860e" stroke-width="2"/>
+              <text x="100" y="54" text-anchor="middle" font-weight="700" fill="#c9860e">(3, 1)* · K₂+K₁</text>
+              <text x="100" y="71" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r0,c0 · 01..03</text>
+              <text x="100" y="85" text-anchor="middle" font-size="8.5" fill="currentColor">deg: 19, 19, 18</text>
+
+              <rect x="174" y="30" width="112" height="64" rx="6" fill="var(--surface)" stroke="#c9492f" stroke-width="1.6"/>
+              <text x="230" y="54" text-anchor="middle" font-weight="700" fill="#c9492f">(4, 3) · K₄</text>
+              <text x="230" y="71" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r0,c1 · 04..07</text>
+              <text x="230" y="85" text-anchor="middle" font-size="8.5" fill="currentColor">ext 16 + int 3 = 19</text>
+
+              <rect x="304" y="30" width="112" height="64" rx="6" fill="var(--surface)" stroke="#c9492f" stroke-width="1.6"/>
+              <text x="360" y="54" text-anchor="middle" font-weight="700" fill="#c9492f">(4, 3) · K₄</text>
+              <text x="360" y="71" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r0,c2 · 08..11</text>
+              <text x="360" y="85" text-anchor="middle" font-size="8.5" fill="currentColor">ext 16 + int 3 = 19</text>
+
+              <rect x="44" y="110" width="112" height="64" rx="6" fill="var(--surface)" stroke="#1a669c" stroke-width="1.6"/>
+              <text x="100" y="134" text-anchor="middle" font-weight="700" fill="#1a669c">(5, 4) · K₅</text>
+              <text x="100" y="151" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r1,c0 · 12..16</text>
+              <text x="100" y="165" text-anchor="middle" font-size="8.5" fill="currentColor">ext 15 + int 4 = 19</text>
+
+              <rect x="174" y="110" width="112" height="64" rx="6" fill="var(--surface)" stroke="#1a669c" stroke-width="1.6"/>
+              <text x="230" y="134" text-anchor="middle" font-weight="700" fill="#1a669c">(4, 2) · C₄</text>
+              <text x="230" y="151" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r1,c1 · 17..20</text>
+              <text x="230" y="165" text-anchor="middle" font-size="8.5" fill="currentColor">ext 17 + int 2 = 19</text>
+
+              <rect x="304" y="110" width="112" height="64" rx="6" fill="var(--surface)" stroke="#1a669c" stroke-width="1.6"/>
+              <text x="360" y="134" text-anchor="middle" font-weight="700" fill="#1a669c">(3, 0) · K̄₃</text>
+              <text x="360" y="151" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r1,c2 · 21..23</text>
+              <text x="360" y="165" text-anchor="middle" font-size="8.5" fill="currentColor">ext 19 + int 0 = 19</text>
+
+              <rect x="44" y="190" width="112" height="64" rx="6" fill="var(--surface)" stroke="#2b8a5e" stroke-width="1.6"/>
+              <text x="100" y="214" text-anchor="middle" font-weight="700" fill="#2b8a5e">(5, 0) · K̄₅</text>
+              <text x="100" y="231" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r2,c0 · 24..28</text>
+              <text x="100" y="245" text-anchor="middle" font-size="8.5" fill="currentColor">ext 19 + int 0 = 19</text>
+
+              <rect x="174" y="190" width="112" height="64" rx="6" fill="var(--surface)" stroke="#2b8a5e" stroke-width="1.6"/>
+              <text x="230" y="214" text-anchor="middle" font-weight="700" fill="#2b8a5e">(5, 0) · K̄₅</text>
+              <text x="230" y="231" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r2,c1 · 29..33</text>
+              <text x="230" y="245" text-anchor="middle" font-size="8.5" fill="currentColor">ext 19 + int 0 = 19</text>
+
+              <rect x="304" y="190" width="112" height="64" rx="6" fill="var(--surface)" stroke="#2b8a5e" stroke-width="1.6"/>
+              <text x="360" y="214" text-anchor="middle" font-weight="700" fill="#2b8a5e">(6, 2) · 2K₃</text>
+              <text x="360" y="231" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">r2,c2 · 34..39</text>
+              <text x="360" y="245" text-anchor="middle" font-size="8.5" fill="currentColor">ext 17 + int 2 = 19</text>
+            </g>
+            <text x="230" y="271" text-anchor="middle" font-size="10" fill="var(--ink-secondary)">Row sums = [11, 12, 16] · Col sums = [13, 13, 13] · Total = 39 vertices · T+A = 2,100</text>
+          </svg>
+          <p class="figcaption"><strong>Figure 2:</strong> Canonical 3×3 induced-<code>C₅</code>-free Rook’s grid graph for <code>39 樂合彩 三合</code>. Because <code>C₅</code> is prime (no nontrivial module of size 2–4, checked exhaustively in TLA+ <code>Pick3C5FreeSpec</code>), substituting C₅-free cells into the C₅-free 3×3 Rook’s graph can never create an induced C₅.</p>
+        </div>
+      </article>
+
+      <!-- 3.3 49-pick-3 -->
+      <article id="sec-49p3" class="card proof-section">
+        <h3>3.3 49-pick-3: Three Unrelated Families Tying at <code>2,679</code> (<code>−38.0%</code> vs 2-Clique)</h3>
+        <p>A naive 2-clique partition <code>(25, 24)</code> guarantees a triple inside one block on any 6-draw using <code>C(25,3) + C(24,3) = 4,324</code> bets. Remarkably, <strong>three distinct combinatorial families</strong> all drop this by <code>1,645</code> bets (<code>−38.0%</code>) to tie at exactly <strong><code>2,679</code></strong>:</p>
+        <ul>
+          <li><strong>Family A — Kostochka <code>(30,4,3) ⊔ K₁₉</code>:</strong> Partition <code>30</code> balls into <code>V₀ ⊔ V₁ ⊔ V₂</code> of size 10 and apply any of the <code>256</code> onion compositions <code>(l₁,…,lₛ)</code> summing to 10 (<code>lₛ ≥ 2</code>), producing <strong>127 distinct invariant classes</strong>, each with <code>T(30,4,3) = 1,710</code>. Union with <code>K₁₉</code> (<code>C(19,3) = 969</code>) gives <code>1,710 + 969 = 2,679</code>.</li>
+          <li><strong>Family B — Fon-der-Flaass <code>(29,4,3) ⊔ K₂₀</code>:</strong> Drop 1 vertex from <code>V₂</code> to get <code>(10,10,9)</code> (<code>1,539</code> triples, <strong>128 distinct invariant classes</strong>) and union with <code>K₂₀</code> (<code>C(20,3) = 1,140</code>): <code>1,539 + 1,140 = 2,679</code>.</li>
+          <li><strong>Family C — Sidorenko <code>Z₅</code> Cyclic 5-Ring:</strong> Partition all 49 balls into <code>V₀,…,V₄</code> around <code>Z₅</code>; take all triples inside each <code>Vᵢ</code> plus all <code>(1,2)</code> triples with 1 ball in <code>Vᵢ</code> and 2 in <code>Vᵢ₊₁ (mod 5)</code>. Two non-isomorphic optimal weightings hit <code>2,679</code>: <code>(10,10,10,10,9)</code> and <code>(9,10,10,9,11)</code>.</li>
+        </ul>
+
+        <div class="figure">
+          <svg viewBox="0 0 640 245" role="img" aria-label="Kostochka union clique vs Sidorenko Z5 5-ring for 49-pick-3">
+            <!-- Left: Family A -->
+            <text x="155" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Family A: (30,4,3) ⊔ K₁₉ = 2,679</text>
+            <defs>
+              <marker id="mArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a669c"/>
+              </marker>
+            </defs>
+            <line x1="92" y1="86" x2="128" y2="152" stroke="#1a669c" stroke-width="2" marker-end="url(#mArr)"/>
+            <line x1="120" y1="176" x2="60" y2="176" stroke="#1a669c" stroke-width="2" marker-end="url(#mArr)"/>
+            <line x1="46" y1="152" x2="72" y2="88" stroke="#1a669c" stroke-width="2" marker-end="url(#mArr)"/>
+            <circle cx="80" cy="64" r="24" fill="var(--surface)" stroke="#c9492f" stroke-width="2"/><text x="80" y="68" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c9492f">V0 (10)</text>
+            <circle cx="140" cy="176" r="24" fill="var(--surface)" stroke="#1a669c" stroke-width="2"/><text x="140" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a669c">V1 (10)</text>
+            <circle cx="38" cy="176" r="24" fill="var(--surface)" stroke="#2b8a5e" stroke-width="2"/><text x="38" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2b8a5e">V2 (10)</text>
+            <text x="182" y="132" text-anchor="middle" font-size="20" font-family="serif" fill="var(--ink-muted)">⊔</text>
+            <circle cx="246" cy="128" r="46" fill="var(--surface)" stroke="#c9860e" stroke-width="2" stroke-dasharray="5 3"/>
+            <text x="246" y="124" text-anchor="middle" font-size="13" font-weight="700" font-family="serif" fill="#c9860e">K₁₉</text>
+            <text x="246" y="142" text-anchor="middle" font-size="9.5" font-family="monospace" fill="currentColor">969 triples</text>
+            <text x="150" y="226" text-anchor="middle" font-size="9.5" font-family="monospace" fill="var(--ink-secondary)">1,710 + 969 = 2,679 (127 classes)</text>
+
+            <line x1="322" y1="22" x2="322" y2="232" stroke="var(--border-strong)" stroke-width="1"/>
+
+            <!-- Right: Family C Z5 Ring -->
+            <text x="480" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Family C: Z₅ Ring (10,10,10,10,9) = 2,679</text>
+            <g stroke="#1a669c" stroke-width="2" marker-end="url(#mArr)">
+              <line x1="504" y1="74" x2="546" y2="104"/>
+              <line x1="556" y1="138" x2="534" y2="178"/>
+              <line x1="498" y1="196" x2="462" y2="196"/>
+              <line x1="426" y1="178" x2="404" y2="138"/>
+              <line x1="414" y1="104" x2="456" y2="74"/>
+            </g>
+            <g font-family="monospace" font-size="10" font-weight="700">
+              <circle cx="480" cy="60" r="24" fill="var(--surface)" stroke="#c9492f" stroke-width="2"/><text x="480" y="64" text-anchor="middle" fill="#c9492f">V0:10</text>
+              <circle cx="566" cy="116" r="24" fill="var(--surface)" stroke="#1a669c" stroke-width="2"/><text x="566" y="120" text-anchor="middle" fill="#1a669c">V1:10</text>
+              <circle cx="520" cy="196" r="24" fill="var(--surface)" stroke="#2b8a5e" stroke-width="2"/><text x="520" y="200" text-anchor="middle" fill="#2b8a5e">V2:10</text>
+              <circle cx="440" cy="196" r="24" fill="var(--surface)" stroke="#c9860e" stroke-width="2"/><text x="440" y="200" text-anchor="middle" fill="#c9860e">V3:10</text>
+              <circle cx="394" cy="116" r="24" fill="var(--surface)" stroke="#7b5b43" stroke-width="2"/><text x="394" y="120" text-anchor="middle" fill="#7b5b43">V4:9</text>
+            </g>
+            <text x="480" y="132" text-anchor="middle" font-size="9.5" fill="var(--ink-secondary)">1∈Vᵢ, 2∈Vᵢ₊₁</text>
+            <text x="480" y="226" text-anchor="middle" font-size="9.5" font-family="monospace" fill="var(--ink-secondary)">564 + 2,115 = 2,679 (2 classes)</text>
+          </svg>
+          <p class="figcaption"><strong>Figure 3:</strong> Two completely different structures both hit <code>2,679</code> for <code>49 樂合彩 三合</code>. Notice their exhaustive hit histograms differ sharply (Family C has ~440,000 fewer single-hit draws than Family A, despite identical mean hits <code>2.9082</code>).</p>
+        </div>
+      </article>
+
+      <!-- 3.4 39-pick-4 -->
+      <article id="sec-39p4" class="card proof-section">
+        <h3>3.4 39-pick-4: Giraud–Sidorenko Parity Theorem &amp; All 3 Hall <code>H₂₀</code> Classes — <code>24,111</code></h3>
+        <p>Partition the 39 balls into <code>X</code> (<code>19</code> balls) and <code>Y</code> (<code>20</code> balls), and choose a <code>19×20</code> binary parity matrix <code>A</code> obtained by deleting one row from an order-20 Hadamard matrix <code>H₂₀</code> (with <code>+1 → 0, −1 → 1</code>). Define:</p>
+        <div class="eq">
+          E = E₄₀ ∪ E₀₄ ∪ E₂₂<br>
+          E₄₀ = all 4-subsets in X (C(19,4) = 3,876)<br>
+          E₀₄ = all 4-subsets in Y (C(20,4) = 4,845)<br>
+          E₂₂ = {{i,j} ⊆ X, {k,l} ⊆ Y : A[i,k] ⊕ A[i,l] ⊕ A[j,k] ⊕ A[j,l] = 0}  (171 × 90 = 15,390)<br>
+          Total = 3,876 + 4,845 + 15,390 = 24,111 bets
+        </div>
+        <p><strong>XOR Pigeonhole Proof of 100% Coverage:</strong> Any 5-draw splits across <code>X ⊔ Y</code> as <code>(5,0),(4,1),(3,2),(2,3),(1,4),(0,5)</code>. Splits <code>(5,0),(4,1)</code> hit <code>E₄₀</code>; <code>(0,5),(1,4)</code> hit <code>E₀₄</code>. For a <code>(3,2)</code> split, restrict <code>A</code> to a <code>3×2</code> binary submatrix. Each of the 3 rows has a column-XOR parity in <code>{0,1}</code>; by pigeonhole, two rows share the same parity, so their <code>2×2</code> submatrix sums to <code>0 (mod 2)</code> and lies in <code>E₂₂</code>! By symmetry (column parities), every <code>(2,3)</code> split also hits <code>E₂₂</code>. (All <code>2⁶ = 64</code> binary <code>3×2</code> and <code>2×3</code> matrices are verified exhaustively in TLA+ <code>Pick4HadamardSpec</code>.)</p>
+        <p>Because any two distinct rows of a Hadamard matrix <code>H₂₀</code> disagree in exactly <code>10</code> of the <code>20</code> columns, every row-pair contributes exactly <code>C(10,2) + C(10,2) = 90</code> edges to <code>E₂₂</code>, so <strong>all three Marshall Hall inequivalent classes of <code>H₂₀</code></strong> yield <code>24,111</code> bets (with identical hit histograms, yet strictly distinct 6-row Hall-set containment profiles):</p>
+
+        <div class="split">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Hall Class of H₂₀</th><th>6-Row Hall-Set Profile (0 / 1 / 2 / 3)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Hall-I</strong> (Paley <code>p=19</code>)</td><td><code>{0:10830, 1:22230, 2:5130, 3:570}</code></td></tr>
+                <tr><td><strong>Hall-II</strong> (Williamson <code>4×5</code>)</td><td><code>{0:10080, 1:24480, 2:2880, 3:1320}</code></td></tr>
+                <tr><td><strong>Hall-III</strong> (Hall-switched Paley)</td><td><code>{0:10560, 1:23040, 2:4320, 3:840}</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="figure" style="margin:0;">
+            <div id="mono-h20-svg"></div>
+            <p class="figcaption" style="text-align:center;"><strong>Figure 4:</strong> <code>19×20</code> Paley Hadamard parity submatrix (<code>Hall-I</code>, row 0 dropped). Dark = <code>1</code> (<code>−1</code>), cream = <code>0</code> (<code>+1</code>).</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3.5 49-pick-4 -->
+      <article id="sec-49p4" class="card proof-section">
+        <h3>3.5 49-pick-4: Sidorenko <code>AG(3,2) = F₂³</code> Expansion — <code>30,797</code> (Beats Ex.&nbsp;3.4’s <code>30,808</code>)</h3>
+        <p>By Sidorenko (2021) Proposition&nbsp;3.1, identify 8 groups with the 8 points of the 3-dimensional affine geometry <code>AG(3,2) = F₂³</code>, whose <code>14</code> affine planes are the 4-subsets <code>S</code> with <code>XOR(S) = 0</code> (equivalently <code>{v : a·v = b}</code>). Partition 49 balls across the 8 groups with weights <strong><code>[6, 5, 6, 6, 6, 6, 7, 7]</code></strong> (unique optimal orbit among all 103 partitions of 49 into 8 parts and 135 <code>AGL(3,2)</code> orbits) and construct four edge classes:</p>
+        <div class="eq">
+          E₁₁₁₁ (14 affine planes):                 19,542 bets<br>
+          E₂₂   (all 28 pairs of groups):             7,011 bets<br>
+          E₃₁   (parity triples → lightest planes):   4,214 bets<br>
+          E_w   (optimal small T(w,5,4): 1+5·3+2·7):     30 bets<br>
+          TOTAL = 19,542 + 7,011 + 4,214 + 30  =  30,797 bets
+        </div>
+
+        <div class="split">
+          <div class="figure" style="margin:0;">
+            <svg viewBox="0 0 380 265" role="img" aria-label="AG(3,2) cube with weights 6,5,6,6,6,6,7,7 and highlighted affine plane">
+              <polygon points="105,210 235,210 285,160 155,160" fill="#1a669c" fill-opacity="0.16" stroke="#1a669c" stroke-width="1.6" stroke-dasharray="4 2"/>
+              <g stroke="currentColor" opacity="0.28" stroke-width="1.4">
+                <line x1="105" y1="210" x2="235" y2="210"/><line x1="105" y1="210" x2="105" y2="105"/><line x1="235" y1="210" x2="235" y2="105"/><line x1="105" y1="105" x2="235" y2="105"/>
+                <line x1="155" y1="160" x2="285" y2="160"/><line x1="155" y1="160" x2="155" y2="55"/><line x1="285" y1="160" x2="285" y2="55"/><line x1="155" y1="55" x2="285" y2="55"/>
+                <line x1="105" y1="210" x2="155" y2="160"/><line x1="235" y1="210" x2="285" y2="160"/><line x1="105" y1="105" x2="155" y2="55"/><line x1="235" y1="105" x2="285" y2="55"/>
+              </g>
+              <g font-family="monospace" text-anchor="middle">
+                <circle cx="105" cy="210" r="19" fill="var(--surface)" stroke="#1a669c" stroke-width="2.2"/><text x="105" y="210" font-size="10.5" font-weight="700" fill="#1a669c">w=6</text><text x="105" y="222" font-size="7.5" fill="var(--ink-secondary)">000</text>
+                <circle cx="235" cy="210" r="19" fill="var(--surface)" stroke="#c9860e" stroke-width="2.4"/><text x="235" y="210" font-size="10.5" font-weight="700" fill="#c9860e">w=5</text><text x="235" y="222" font-size="7.5" fill="var(--ink-secondary)">001</text>
+                <circle cx="105" cy="105" r="18" fill="var(--surface)" stroke="#586274" stroke-width="1.8"/><text x="105" y="105" font-size="10.5" font-weight="700" fill="currentColor">w=6</text><text x="105" y="117" font-size="7.5" fill="var(--ink-secondary)">010</text>
+                <circle cx="235" cy="105" r="18" fill="var(--surface)" stroke="#586274" stroke-width="1.8"/><text x="235" y="105" font-size="10.5" font-weight="700" fill="currentColor">w=6</text><text x="235" y="117" font-size="7.5" fill="var(--ink-secondary)">011</text>
+                <circle cx="155" cy="160" r="19" fill="var(--surface)" stroke="#1a669c" stroke-width="2.2"/><text x="155" y="160" font-size="10.5" font-weight="700" fill="#1a669c">w=6</text><text x="155" y="172" font-size="7.5" fill="var(--ink-secondary)">100</text>
+                <circle cx="285" cy="160" r="19" fill="var(--surface)" stroke="#1a669c" stroke-width="2.2"/><text x="285" y="160" font-size="10.5" font-weight="700" fill="#1a669c">w=6</text><text x="285" y="172" font-size="7.5" fill="var(--ink-secondary)">101</text>
+                <circle cx="155" cy="55" r="19" fill="var(--surface)" stroke="#c9492f" stroke-width="2.2"/><text x="155" y="55" font-size="10.5" font-weight="700" fill="#c9492f">w=7</text><text x="155" y="67" font-size="7.5" fill="var(--ink-secondary)">110</text>
+                <circle cx="285" cy="55" r="19" fill="var(--surface)" stroke="#c9492f" stroke-width="2.2"/><text x="285" y="55" font-size="10.5" font-weight="700" fill="#c9492f">w=7</text><text x="285" y="67" font-size="7.5" fill="var(--ink-secondary)">111</text>
+              </g>
+              <text x="190" y="254" text-anchor="middle" font-size="9.5" fill="var(--ink-secondary)">Highlighted affine plane y=0: {000,001,100,101}, weight sum = 23</text>
+            </svg>
+            <p class="figcaption" style="text-align:center;"><strong>Figure 5:</strong> Optimal <code>AG(3,2) = F₂³</code> cube assigning both size-7 groups to adjacent vertices <code>(110, 111)</code> and routing <code>E₃₁</code> parity triples to the two lightest non-incident affine planes.</p>
+          </div>
+          <div>
+            <h4 style="margin-top:0;font-family:var(--font-serif);">Upper-Bound Progression (<code>49 樂合彩 四合</code>)</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Construction</th><th class="num">Bets</th><th class="num">vs Naive</th></tr></thead>
+                <tbody>
+                  <tr><td>Naive <code>C(49,4)</code></td><td class="num">211,876</td><td class="num">0.0%</td></tr>
+                  <tr><td>Sidorenko 1995 (<code>C₈</code>, lit. ref.)</td><td class="num">34,406</td><td class="num">−83.8%</td></tr>
+                  <tr><td>Fano <code>H₇</code> complement (<code>7⁷</code>)</td><td class="num">31,262</td><td class="num">−85.2%</td></tr>
+                  <tr><td>Sidorenko 2021 non-opt (<code>7,6⁷</code>)</td><td class="num">30,874</td><td class="num">−85.4%</td></tr>
+                  <tr><td>Sidorenko 2021 Ex.&nbsp;3.4</td><td class="num">30,808</td><td class="num">−85.5%</td></tr>
+                  <tr><td><strong>AG(3,2) optimal (ours)</strong></td><td class="num"><strong>30,797</strong></td><td class="num"><strong>−85.5%</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Section 4: Formal Verification & Empirical Evidence -->
+    <section id="verification">
+      <h2>4. Formal Verification &amp; Exhaustive Empirical Evidence</h2>
+      <p>Every mathematical claim in <code>twlottopick</code> is backed by a four-layer verification stack: machine-checked <strong>Lean&nbsp;4</strong> proofs, exhaustive <strong>TLA+</strong> finite model checking, multi-threaded <strong>C++17 OpenMP</strong> verification across every single draw, and a C++ simulated-annealing redundancy audit.</p>
+
+      <div class="split">
+        <div class="card" style="margin:0;">
+          <h3 style="margin-top:0;">Lean 4 Formal Proof Suite</h3>
+          <p style="font-size:0.89rem;margin-bottom:0.5rem;">Pure Lean&nbsp;4 (no Mathlib, zero <code>sorry</code>, zero <code>axiom</code>, zero <code>native_decide</code>):</p>
+          <ul style="font-size:0.88rem;padding-left:1.2rem;margin:0;">
+            <li><code>Basic.lean</code>: finite subsets on <code>Fin n</code>, Turán winning systems, and the formal complementation duality theorem <code>L(v,k,p,k) = T(v,p,k) = C(v,v−k,v−p)</code>.</li>
+            <li><code>KNSBounds.lean</code>: Katona–Nemetz–Simonovits double-counting theorem, Schönheim propagation, and exact lower bounds (<code>1,875</code>, <code>2,279</code>, <code>21,740</code>, <code>22,331</code>).</li>
+            <li><code>TuranPick2.lean</code>: full constructive optimality AND uniqueness proofs for <code>tw39_pick2_optimal</code>, <code>tw39_pick2_unique</code>, <code>tw49_pick2_optimal</code>, and <code>tw49_pick2_unique</code>.</li>
+          </ul>
+        </div>
+        <div class="table-wrap" style="margin:0;">
+          <table>
+            <thead><tr><th>TLA+ Spec</th><th class="num">Distinct States</th><th>Invariant Checked</th></tr></thead>
+            <tbody>
+              <tr><td><code>Pick2TuranSpec</code></td><td class="num">4,372</td><td>All partitions ≤4/≤5 &amp; edge-criticality</td></tr>
+              <tr><td><code>Pick3C5FreeSpec</code></td><td class="num">2,589</td><td>All 1,024 5-graphs &amp; 1,287 cell types</td></tr>
+              <tr><td><code>Pick3FiveRingSpec</code></td><td class="num">303</td><td>All 210 / 84 6-draw compositions</td></tr>
+              <tr><td><code>Pick4HadamardSpec</code></td><td class="num">150</td><td>All 64 3×2 &amp; 64 2×3 parity matrices</td></tr>
+              <tr><td><code>Pick4AG32Spec</code></td><td class="num">2,200</td><td>All 1,716 weak compositions on F₂³</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>C++17 Optimizer Strict Non-Redundancy Audit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th class="num">Initial Bets</th>
+              <th class="num">Removable Single Bets</th>
+              <th class="num">Min Unique Draws / Bet</th>
+              <th class="num">Max Unique Draws / Bet</th>
+              <th class="num">Search Iters</th>
+              <th class="num">Elapsed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>39 樂合彩 三合</td><td class="num">2,100</td><td class="num"><strong>0</strong></td><td class="num">50</td><td class="num">132</td><td class="num">38,960</td><td class="num">12.0 s</td></tr>
+            <tr><td>49 樂合彩 三合</td><td class="num">2,679</td><td class="num"><strong>0</strong></td><td class="num">1,710</td><td class="num">2,350</td><td class="num">809</td><td class="num">12.0 s</td></tr>
+            <tr><td>39 樂合彩 四合</td><td class="num">24,111</td><td class="num"><strong>0</strong></td><td class="num">19</td><td class="num">20</td><td class="num">36,322</td><td class="num">12.0 s</td></tr>
+            <tr><td>49 樂合彩 四合</td><td class="num">30,797</td><td class="num"><strong>0</strong></td><td class="num">7</td><td class="num">481</td><td class="num">988</td><td class="num">12.0 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Exact C++17 OpenMP Exhaustive Hit-Count Histograms (All 6 Games)</h3>
+      <p>Every bar below comes directly from exhausting all <code>575,757</code> (39-ball) or <code>13,983,816</code> (49-ball) draws with <code>0</code> uncovered draws.</p>
+      <div id="mono-hist-grid" class="hist-grid"></div>
+    </section>
+
+    <!-- Section 5: Economics, Taxes & EV -->
+    <section id="economics">
+      <h2>5. Economics, Taxation &amp; Expected Value</h2>
+      <p>Guaranteeing <em>at least one winning bet</em> does <strong>not</strong> guarantee a profit. Under Taiwan Lottery rules, every bet costs NT$25 and prizes strictly exceeding <strong>NT$2,000 per winning bet</strong> incur 20% withholding income tax; cash payouts above NT$2,000 incur an additional 0.4% stamp duty (check/transfer payouts are stamp-duty exempt).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th class="num">Gross / Bet</th>
+              <th class="num">Cash Net / Bet</th>
+              <th class="num">Check Net / Bet</th>
+              <th class="num">Gross RTP</th>
+              <th class="num">Cash RTP</th>
+              <th class="num">BE Hits (Cash)</th>
+              <th class="num">Worst Net Profit</th>
+              <th class="num">Best Net Profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>39 二合 (171)</td><td class="num">1,125</td><td class="num">1,125</td><td class="num">1,125</td><td class="num">60.73%</td><td class="num">60.73%</td><td class="num">4</td><td class="num">−3,150</td><td class="num">+6,975</td></tr>
+            <tr><td>49 二合 (216)</td><td class="num">1,250</td><td class="num">1,250</td><td class="num">1,250</td><td class="num">63.78%</td><td class="num">63.78%</td><td class="num">5</td><td class="num">−4,150</td><td class="num">+13,350</td></tr>
+            <tr><td>39 三合 (2,100)</td><td class="num">11,250</td><td class="num">8,955</td><td class="num">9,000</td><td class="num">49.24%</td><td class="num">39.19%</td><td class="num">6</td><td class="num">−43,545</td><td class="num">+37,050</td></tr>
+            <tr><td>49 三合 (2,679)</td><td class="num">12,500</td><td class="num">9,950</td><td class="num">10,000</td><td class="num">54.28%</td><td class="num">43.20%</td><td class="num">7</td><td class="num">−57,025</td><td class="num">+132,025</td></tr>
+            <tr><td>39 四合 (24,111)</td><td class="num">212,500</td><td class="num">169,150</td><td class="num">170,000</td><td class="num">51.67%</td><td class="num">41.13%</td><td class="num">4</td><td class="num">−433,625</td><td class="num">+242,975</td></tr>
+            <tr><td>49 四合 (30,797)</td><td class="num">200,000</td><td class="num">159,200</td><td class="num">160,000</td><td class="num">56.64%</td><td class="num">45.08%</td><td class="num">5</td><td class="num">−610,725</td><td class="num">+1,618,075</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Pool payout caps note:</strong> Taiwan Lottery imposes aggregate prize payout caps per draw for high-tier <code>樂合彩</code> bets when total winning stakes across Taiwan surge (especially on <code>四合</code>). Real-world effective payouts on extreme winning draws may therefore be parimutuel-prorated below the fixed nominal figures shown above.
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Interactive Tax &amp; Break-Even Calculator</h3>
+        <div style="display:flex;gap:0.85rem;flex-wrap:wrap;align-items:flex-end;">
+          <label style="font-size:0.84rem;font-weight:600;">Game:
+            <select id="mono-calc-game" style="margin-left:0.35rem;padding:0.35rem 0.55rem;border:1px solid var(--border-strong);border-radius:4px;background:var(--surface);color:var(--ink);">
+              <option value="39_2">39 樂合彩 二合 (171 bets)</option>
+              <option value="49_2">49 樂合彩 二合 (216 bets)</option>
+              <option value="39_3">39 樂合彩 三合 (2,100 bets)</option>
+              <option value="49_3">49 樂合彩 三合 (2,679 bets)</option>
+              <option value="39_4">39 樂合彩 四合 (24,111 bets)</option>
+              <option value="49_4">49 樂合彩 四合 (30,797 bets)</option>
+            </select>
+          </label>
+          <label style="font-size:0.84rem;font-weight:600;">Winning Bets (Hits):
+            <input id="mono-calc-hits" type="number" min="1" max="20" value="1" style="width:72px;margin-left:0.35rem;padding:0.35rem 0.5rem;border:1px solid var(--border-strong);border-radius:4px;background:var(--surface);color:var(--ink);font-family:var(--font-mono);">
+          </label>
+        </div>
+        <div id="mono-calc-out" class="calc-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>twlottopick Monograph · 100% self-contained HTML5 / SVG · Zero external network requests</span>
+    <span><a href="../webapp/index.html">Launch Interactive Web Studio →</a></span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      // Theme toggle
+      const tbtn = document.getElementById('btn-mono-theme');
+      tbtn.addEventListener('click', function () {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+        tbtn.setAttribute('aria-pressed', dark ? 'false' : 'true');
+        tbtn.textContent = dark ? 'Dark Ink' : 'Archival Paper';
+      });
+
+      // Proof section filter tabs
+      const tabs = document.querySelectorAll('.proof-tab');
+      const secs = document.querySelectorAll('.proof-section');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); });
+          const target = tab.dataset.sec;
+          secs.forEach(function (s) {
+            s.style.display = (target === 'all' || s.id === target) ? '' : 'none';
+          });
+        });
+      });
+
+      // Render Paley H20 19x20 parity matrix SVG
+      const paleyHex = [
+        '67a86','33d43','59ea1','6cf50','367a8','1b3d4','0d9ea','06cf5','4367a','21b3d',
+        '50d9e','286cf','54367','6a1b3','750d9','7a86c','3d436','1ea1b','4f50d'
+      ];
+      let hSvg = '<svg viewBox="0 0 260 246" role="img" aria-label="19x20 Paley Hadamard binary parity matrix">';
+      paleyHex.forEach(function (hex, r) {
+        const val = parseInt(hex, 16);
+        for (let c = 0; c < 20; c++) {
+          const bit = (val >> (19 - c)) & 1;
+          hSvg += '<rect x="' + (12 + c * 11.8) + '" y="' + (10 + r * 11.8) + '" width="10.6" height="10.6" rx="1.2" fill="' + (bit ? '#213554' : '#efe7d6') + '"/>';
+        }
+      });
+      hSvg += '</svg>';
+      document.getElementById('mono-h20-svg').innerHTML = hSvg;
+
+      // Exact C++ exhaustive hit-count histograms for all 6 games
+      const HISTS = [
+        { name: '39 樂合彩 二合 (171 bets)', total: 575757, color: '#c9492f', hist: {'1':157500,'2':212625,'3':126000,'4':56700,'6':22050,'10':882}, be: 4 },
+        { name: '49 樂合彩 二合 (216 bets)', total: 13983816, color: '#1a669c', hist: {'1':1980000,'2':5346000,'3':2913900,'4':2851200,'6':681120,'7':166320,'10':44352,'15':924}, be: 5 },
+        { name: '39 樂合彩 三合 (2,100 bets)', total: 575757, color: '#c9492f', hist: {'1':185825,'2':203412,'3':81336,'4':70756,'5':23070,'7':8537,'10':2821}, be: 6 },
+        { name: '49 樂合彩 三合 (2,679 bets)', total: 13983816, color: '#1a669c', hist: {'1':5201250,'2':2695815,'3':1154250,'4':3520890,'6':91125,'7':469800,'8':190350,'10':553464,'11':43200,'16':28350,'20':35322}, be: 7 },
+        { name: '39 樂合彩 四合 (24,111 bets)', total: 575757, color: '#c9492f', hist: {'1':468825,'3':79800,'5':27132}, be: 4 },
+        { name: '49 樂合彩 四合 (30,797 bets)', total: 13983816, color: '#1a669c', hist: {'1':4866383,'2':5390278,'3':1989449,'4':252898,'5':1233372,'6':200694,'7':17862,'8':5664,'9':5267,'10':3588,'11':2598,'12':8168,'14':3020,'15':4575}, be: 5 }
+      ];
+      document.getElementById('mono-hist-grid').innerHTML = HISTS.map(function (item) {
+        const keys = Object.keys(item.hist).map(Number).sort(function (a, b) { return a - b; });
+        const maxV = Math.max.apply(null, keys.map(function (k) { return item.hist[String(k)]; }));
+        const W = 440, H = 175, pL = 26, pR = 12, pT = 18, pB = 30;
+        const pw = W - pL - pR, ph = H - pT - pB, step = pw / keys.length, bw = Math.max(8, Math.min(40, step - 4));
+        let s = '<div class="figure" style="margin:0;padding:0.75rem;"><div style="font-size:0.84rem;font-weight:700;margin-bottom:0.35rem;">' + item.name + '</div>';
+        s += '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + item.name + ' histogram">';
+        s += '<line x1="' + pL + '" y1="' + (pT + ph) + '" x2="' + (W - pR) + '" y2="' + (pT + ph) + '" stroke="currentColor" opacity="0.3"/>';
+        keys.forEach(function (k, i) {
+          const v = item.hist[String(k)];
+          const bh = Math.max(2, (v / maxV) * ph);
+          const x = pL + i * step + (step - bw) / 2;
+          const y = pT + ph - bh;
+          const col = k >= item.be ? '#2b8a5e' : item.color;
+          s += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="2" fill="' + col + '" opacity="0.88"><title>' + k + ' hits: ' + v.toLocaleString() + ' draws (' + ((v / item.total) * 100).toFixed(2) + '%)</title></rect>';
+          s += '<text x="' + (x + bw / 2) + '" y="' + (pT + ph + 13) + '" text-anchor="middle" font-size="8.5" font-family="monospace" fill="currentColor">' + k + '</text>';
+        });
+        s += '<text x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="8.5" fill="var(--ink-secondary)">Green bars = break-even or profit (cash net ≥ cost)</text>';
+        s += '</svg></div>';
+        return s;
+      }).join('');
+
+      // Interactive Tax / EV calculator
+      const GAMES = {
+        '39_2': { bets: 171, gross: 1125 },
+        '49_2': { bets: 216, gross: 1250 },
+        '39_3': { bets: 2100, gross: 11250 },
+        '49_3': { bets: 2679, gross: 12500 },
+        '39_4': { bets: 24111, gross: 212500 },
+        '49_4': { bets: 30797, gross: 200000 }
+      };
+      function updateCalc() {
+        const g = GAMES[document.getElementById('mono-calc-game').value];
+        const hits = Math.max(0, parseInt(document.getElementById('mono-calc-hits').value || '1', 10));
+        const cost = g.bets * 25;
+        const tax = g.gross > 2000 ? Math.round(g.gross * 0.2) : 0;
+        const stamp = g.gross > 2000 ? Math.round(g.gross * 0.004) : 0;
+        const cashNet = (g.gross - tax - stamp) * hits;
+        const checkNet = (g.gross - tax) * hits;
+        const fmt = function (n) { return (n < 0 ? '−NT$' : 'NT$') + Math.abs(n).toLocaleString(); };
+        document.getElementById('mono-calc-out').innerHTML =
+          '<div class="calc-tile"><div class="calc-label">Total Ticket Cost</div><div class="calc-val">' + fmt(cost) + '</div></div>' +
+          '<div class="calc-tile"><div class="calc-label">Gross Payout</div><div class="calc-val">' + fmt(g.gross * hits) + '</div></div>' +
+          '<div class="calc-tile"><div class="calc-label">Withheld Tax + Stamp</div><div class="calc-val">' + fmt((tax + stamp) * hits) + '</div></div>' +
+          '<div class="calc-tile"><div class="calc-label">Cash Net Profit</div><div class="calc-val" style="color:' + (cashNet - cost >= 0 ? 'var(--sage-ink)' : 'var(--c39-ink)') + ';">' + (cashNet - cost >= 0 ? '+' : '') + fmt(cashNet - cost) + '</div></div>' +
+          '<div class="calc-tile"><div class="calc-label">Check Net Profit</div><div class="calc-val" style="color:' + (checkNet - cost >= 0 ? 'var(--sage-ink)' : 'var(--c39-ink)') + ';">' + (checkNet - cost >= 0 ? '+' : '') + fmt(checkNet - cost) + '</div></div>';
+      }
+      document.getElementById('mono-calc-game').addEventListener('change', updateCalc);
+      document.getElementById('mono-calc-hits').addEventListener('input', updateCalc);
+      updateCalc();
+    }());
+  </script>
+</body>
+</html>

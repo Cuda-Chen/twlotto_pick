@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>twlottopick — Interactive Solution Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <header class="border-b border-[var(--border)] pb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">twlottopick Solution Explorer</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Generate, unrank, shuffle (<code>洗亂</code>), export, and live-test all 6 minimum guaranteed-win designs.</p>
+      </div>
+      <span id="badge" class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]"></span>
+    </header>
+
+    <!-- Game strip -->
+    <div id="game-strip" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs"></div>
+
+    <!-- Controls card -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">Class
+            <select id="class-sel" class="bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 text-[var(--foreground)]"></select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">BigInt Index
+            <input id="idx-in" type="text" value="0" class="w-40 bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 font-mono text-[var(--foreground)]" />
+          </label>
+          <button id="btn-go" class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">Go</button>
+          <button id="btn-prev" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">←</button>
+          <button id="btn-next" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">→</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="btn-shuffle" class="px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">洗亂 Shuffle</button>
+          <button id="btn-restore" class="px-3 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">復原 Restore</button>
+          <button id="btn-csv" class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">CSV</button>
+          <button id="btn-json" class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">JSON</button>
+        </div>
+      </div>
+      <div id="kpi-row" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--border)] text-xs"></div>
+      <div id="slips-box" class="space-y-2 pt-2 border-t border-[var(--border)]"></div>
+    </section>
+
+    <!-- Live Draw Simulator -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold">Live Draw Guarantee Tester</h2>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button id="btn-rand-draw" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">隨機開獎 Random Draw</button>
+          <button id="btn-adv-draw" class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">最差情況測試 Min-Win Draw</button>
+        </div>
+      </div>
+      <div id="sim-result" class="text-xs font-mono p-2.5 rounded bg-[var(--background)] border border-[var(--border)]"></div>
+    </section>
+
+    <!-- Paginated Bet Browser -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold">Generated Bets</h2>
+          <span id="bet-count-lbl" class="text-[var(--muted-foreground)] font-mono"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="filter-ball" type="text" placeholder="Filter ball e.g. 07" class="w-32 bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 font-mono" />
+          <button id="pg-prev" class="px-2 py-1 rounded border border-[var(--border)] cursor-pointer">Prev</button>
+          <span id="pg-info" class="font-mono text-[var(--muted-foreground)]"></span>
+          <button id="pg-next" class="px-2 py-1 rounded border border-[var(--border)] cursor-pointer">Next</button>
+        </div>
+      </div>
+      <div id="bet-grid" class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-1.5 font-mono text-xs tabular-nums"></div>
+    </section>
+  </div>
+
+  <script>
+    const META = {
+      '39_2': { v:39, p:2, d:5, label:'39 二合', gross:1125, tax:false, lb:171, adv:[4,5,11,21,31], total:'196056702961398759480', classes:[{id:'turan', name:'Turán K10+K10+K10+K9 (171)'}] },
+      '49_2': { v:49, p:2, d:6, label:'49 二合', gross:1250, tax:false, lb:216, adv:[4,5,11,21,31,41], total:'402789797982510165934296910320', classes:[{id:'turan', name:'Turán K10+K10+K10+K10+K9 (216)'}] },
+      '39_3': { v:39, p:3, d:5, label:'39 三合', gross:11250, tax:true, lb:1875, adv:[4,5,6,12,13], total:'2039788208119744335864028170030938341401600000', slipNote:'Official 系統組合 cap: ≤10 numbers (4–10碼). Exact zero-overlap packing avoids duplicate/extra bets; remaining bets are 單式 (singles).', classes:[{id:'grid', name:'3×3 C₅-free Grid (2,100)'},{id:'grid_comp', name:'Complement Grid (2,100)'},{id:'two_clique', name:'Baseline 2-clique (2,109)'}] },
+      '49_3': { v:49, p:3, d:6, label:'49 三合', gross:12500, tax:true, lb:2279, adv:[2,3,4,11,31,32], total:'608281864034267560872252163321295376887552831379210240000000000', slipNote:'Official 系統組合 cap: ≤10 numbers (4–10碼). Balanced packing maximizes bet coverage and minimizes total entries (slips + 單式 singles).', classes:[{id:'ring1', name:'Family C: Z₅ ring (10,10,10,10,9) (2,679)'},{id:'ring2', name:'Family C: Z₅ ring (9,10,10,9,11) (2,679)'},{id:'union', name:'Family A: (30,4,3)⊔K19 (2,679)'}] },
+      '39_4': { v:39, p:4, d:5, label:'39 四合', gross:212500, tax:true, lb:21740, adv:[3,4,5,6,20], total:'2039788208119744335864028170030938341401600000', slipNote:'Official 系統組合 cap: ≤10 numbers (5–10碼). Only 8,721 / 24,111 bets lie in any K₅⁽⁴⁾ clique; the 15,390 Hadamard 2+2 bets have zero K₅⁽⁴⁾ cliques and must be 單式.', classes:[{id:'paley', name:'Hall-I Paley H₂₀ (24,111)'}] },
+      '49_4': { v:49, p:4, d:6, label:'49 四合', gross:200000, tax:true, lb:22331, adv:[1,2,3,4,5,24], total:'608281864034267560872252163321295376887552831379210240000000000', slipNote:'Official 系統組合 cap: ≤10 numbers (5–10碼). Only 10,814 / 30,797 bets lie in any K₅⁽⁴⁾ clique; the 19,542 AG(3,2) plane bets have zero K₅⁽⁴⁾ cliques and must be 單式.', classes:[{id:'ag32', name:'AG(3,2) (6,5,6,6,6,6,7,7) (30,797)'}] },
+    };
+
+    const binomCache = new Map();
+    function combBig(n, k) {
+      if (k < 0 || k > n) return 0n;
+      if (k === 0 || k === n) return 1n;
+      const key = n + ',' + k;
+      if (binomCache.has(key)) return binomCache.get(key);
+      let r = 1n;
+      const kk = Math.min(k, n - k);
+      for (let i = 1; i <= kk; i++) r = (r * BigInt(n - kk + i)) / BigInt(i);
+      binomCache.set(key, r);
+      return r;
+    }
+    function unrankComb(n, r, rank) {
+      const chosen = [], rem = [];
+      let cur = rank, left = r;
+      for (let i = 0; i < n; i++) {
+        if (left > 0) {
+          const c = combBig(n - 1 - i, left - 1);
+          if (cur < c) { chosen.push(i); left--; } else { cur -= c; rem.push(i); }
+        } else rem.push(i);
+      }
+      return [chosen, rem];
+    }
+    function countPart(sizes) {
+      let rem = sizes.reduce((a,b)=>a+b,0), res = 1n;
+      const freq = new Map();
+      for (const s of sizes) { res *= combBig(rem, s); rem -= s; freq.set(s, (freq.get(s)||0)+1); }
+      for (const f of freq.values()) { let fac = 1n; for (let i=2;i<=f;i++) fac *= BigInt(i); res /= fac; }
+      return res;
+    }
+    function unrankPart(sizes, idx) {
+      const remCounts = new Map();
+      for (const s of sizes) remCounts.set(s, (remCounts.get(s) || 0) + 1);
+      const total = countPart(sizes);
+      let cur = BigInt(idx);
+      if (cur < 0n || cur >= total) throw new RangeError('index out of range');
+      let remItems = Array.from({length: sizes.reduce((a,b)=>a+b,0)}, (_,i)=>i+1);
+      const blocks = [];
+      while (remItems.length > 0) {
+        const anchor = remItems[0];
+        const rest = remItems.slice(1);
+        const avail = [...remCounts.entries()].filter(([,v])=>v>0).map(([k])=>k).sort((a,b)=>a-b);
+        for (const s of avail) {
+          const nextCounts = new Map(remCounts);
+          const nv = nextCounts.get(s) - 1;
+          if (nv === 0) nextCounts.delete(s); else nextCounts.set(s, nv);
+          const nextSizes = [];
+          for (const [k, v] of nextCounts.entries()) for (let i = 0; i < v; i++) nextSizes.push(k);
+          const waysChoose = combBig(rest.length, s - 1);
+          const waysRest = nextSizes.length ? countPart(nextSizes) : 1n;
+          const branch = waysChoose * waysRest;
+          if (cur < branch) {
+            const combRank = cur / waysRest;
+            const subIdx = cur % waysRest;
+            const [chPos, leftPos] = unrankComb(rest.length, s - 1, combRank);
+            blocks.push([anchor, ...chPos.map(i => rest[i])]);
+            remItems = leftPos.map(i => rest[i]);
+            remCounts.clear();
+            for (const [k, v] of nextCounts.entries()) remCounts.set(k, v);
+            cur = subIdx;
+            break;
+          }
+          cur -= branch;
+        }
+      }
+      return blocks;
+    }
+
+    function genPick2Blocks(v, idxBig) {
+      const sizes = v === 39 ? [10,10,10,9] : [10,10,10,10,9];
+      const total = countPart(sizes);
+      let idx = BigInt(idxBig || 0n);
+      if (idx < 0n || idx >= total) idx = ((idx % total) + total) % total;
+      return unrankPart(sizes, idx);
+    }
+
+    function gen39Pick3(comp) {
+      const ns = [[3,4,4],[5,4,3],[5,5,6]], ds = [[1,3,3],[4,2,0],[0,0,2]];
+      const adj = Array.from({length:39}, ()=>new Uint8Array(39));
+      const cells = []; let idx = 0;
+      for (let r=0;r<3;r++) for (let c=0;c<3;c++) {
+        const n = ns[r][c], d = ds[r][c], vs = [];
+        for (let k=0;k<n;k++) vs.push(idx++);
+        cells.push({r,c,vs});
+        if (r===0 && c===0) { adj[vs[0]][vs[1]] = adj[vs[1]][vs[0]] = 1; }
+        else if (d === n-1) { for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) adj[vs[i]][vs[j]]=adj[vs[j]][vs[i]]=1; }
+        else if (n===4 && d===2) { for (let i=0;i<2;i++) for (let j=2;j<4;j++) adj[vs[i]][vs[j]]=adj[vs[j]][vs[i]]=1; }
+        else if (n===6 && d===2) { for (const g of [[0,1,2],[3,4,5]]) for (let i=0;i<3;i++) for (let j=i+1;j<3;j++) adj[vs[g[i]]][vs[g[j]]]=adj[vs[g[j]]][vs[g[i]]]=1; }
+      }
+      for (let a=0;a<cells.length;a++) for (let b=a+1;b<cells.length;b++)
+        if (cells[a].r===cells[b].r || cells[a].c===cells[b].c)
+          for (const u of cells[a].vs) for (const w of cells[b].vs) adj[u][w]=adj[w][u]=1;
+      if (comp) for (let i=0;i<39;i++) for (let j=i+1;j<39;j++) adj[i][j]=adj[j][i]=1-adj[i][j];
+      const bets = [];
+      for (let i=0;i<39;i++) for (let j=i+1;j<39;j++) for (let k=j+1;k<39;k++) {
+        const s = adj[i][j]+adj[i][k]+adj[j][k];
+        if (s===0 || s===3) bets.push([i+1,j+1,k+1]);
+      }
+      return bets;
+    }
+
+    function gen49Pick3(cls) {
+      const bets = [];
+      if (cls === 'union') {
+        const g = [[],[],[],[]]; let c=1;
+        for (let i=0;i<3;i++) for (let k=0;k<10;k++) g[i].push(c++);
+        for (let k=0;k<19;k++) g[3].push(c++);
+        for (let i=0;i<4;i++) {
+          const a = g[i];
+          for (let x=0;x<a.length;x++) for (let y=x+1;y<a.length;y++) for (let z=y+1;z<a.length;z++) bets.push([a[x],a[y],a[z]]);
+        }
+        for (let i=0;i<3;i++) {
+          const a = g[i], b = g[(i+1)%3];
+          for (let x=0;x<a.length;x++) for (let y=x+1;y<a.length;y++) for (const z of b) {
+            const t=[a[x],a[y],z].sort((p,q)=>p-q); bets.push(t);
+          }
+        }
+      } else {
+        const sz = cls === 'ring2' ? [9,10,10,9,11] : [10,10,10,10,9];
+        const g = []; let c=1;
+        for (const s of sz) { const a=[]; for (let k=0;k<s;k++) a.push(c++); g.push(a); }
+        for (let i=0;i<5;i++) {
+          const a = g[i], b = g[(i+1)%5];
+          for (let x=0;x<a.length;x++) for (let y=x+1;y<a.length;y++) for (let z=y+1;z<a.length;z++) bets.push([a[x],a[y],a[z]]);
+          for (let x=0;x<a.length;x++) for (let y=x+1;y<a.length;y++) for (const z of b) bets.push([a[x],a[y],z].sort((p,q)=>p-q));
+        }
+      }
+      return bets;
+    }
+
+    function paleyH20() {
+      const p=19, qr=new Set(); for (let x=1;x<p;x++) qr.add((x*x)%p);
+      const M = Array.from({length:19}, ()=>new Uint8Array(20));
+      // row 0..18: Paley rows 1..19 (drop row 0 = all 1s -> exact 15,390 even 2x2s)
+      for (let i=0;i<19;i++) {
+        M[i][0] = 1; // col 0 is +1 -> 1
+        for (let j=0;j<19;j++) {
+          M[i][j+1] = (i!==j && qr.has((j-i+p)%p)) ? 1 : 0;
+        }
+      }
+      return M;
+    }
+    function gen39Pick4() {
+      const M = paleyH20(), bets = [];
+      for (let a=1;a<=19;a++) for (let b=a+1;b<=19;b++) for (let c=b+1;c<=19;c++) for (let d=c+1;d<=19;d++) bets.push([a,b,c,d]);
+      for (let a=20;a<=39;a++) for (let b=a+1;b<=39;b++) for (let c=b+1;c<=39;c++) for (let d=c+1;d<=39;d++) bets.push([a,b,c,d]);
+      for (let r1=0;r1<19;r1++) for (let r2=r1+1;r2<19;r2++)
+        for (let c1=0;c1<20;c1++) for (let c2=c1+1;c2<20;c2++)
+          if (((M[r1][c1]+M[r1][c2]+M[r2][c1]+M[r2][c2]) & 1) === 0) bets.push([r1+1,r2+1,20+c1,20+c2]);
+      return bets;
+    }
+
+    function smallT54Edges(grp) {
+      const n = grp.length, a = Math.floor(n/2), X = grp.slice(0,a), Y = grp.slice(a);
+      const out = [], evenT = [], oddT = [];
+      for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) for (let k=j+1;k<n;k++) {
+        const cntX = (i<a?1:0)+(j<a?1:0)+(k<a?1:0);
+        if (cntX%2===0) evenT.push([grp[i],grp[j],grp[k]]); else oddT.push([grp[i],grp[j],grp[k]]);
+      }
+      // X-cliques & Y-cliques
+      for (const S of [X, Y]) for (let i=0;i<S.length;i++) for (let j=i+1;j<S.length;j++) for (let k=j+1;k<S.length;k++) for (let l=k+1;l<S.length;l++) out.push([S[i],S[j],S[k],S[l]]);
+      // Parity matrix matching core/hadamard.py exact counts (5:1, 6:3, 7:7)
+      let mat = [];
+      if (n===5) mat = [[0,0,1],[0,1,0]];
+      else if (n===6) mat = [[1,0,0],[0,1,0],[0,0,1]];
+      else if (n===7) mat = [[0,0,0,0],[0,0,1,1],[0,1,0,1]];
+      for (let r1=0;r1<X.length;r1++) for (let r2=r1+1;r2<X.length;r2++)
+        for (let c1=0;c1<Y.length;c1++) for (let c2=c1+1;c2<Y.length;c2++)
+          if (((mat[r1][c1]+mat[r1][c2]+mat[r2][c1]+mat[r2][c2]) & 1) === 0) out.push([X[r1],X[r2],Y[c1],Y[c2]]);
+      return {edges:out, evenT, oddT};
+    }
+    function gen49Pick4() {
+      const planes = [[0,1,2,3],[4,5,6,7],[0,1,4,5],[2,3,6,7],[0,1,6,7],[2,3,4,5],[0,2,4,6],[1,3,5,7],[0,2,5,7],[1,3,4,6],[0,3,4,7],[1,2,5,6],[0,3,5,6],[1,2,4,7]];
+      const weights = [6,5,6,6,6,6,7,7];
+      const pChoices = [[1,5],[0,11],[2,1],[2,5],[6,1],[6,9],[6,2],[6,2]]; // plane_idx for (even, odd)
+      // Match optimal plane indices from core/constructions.py:
+      const grps = []; let c=1;
+      for (const w of weights) { const a=[]; for (let i=0;i<w;i++) a.push(c++); grps.push(a); }
+      const bets = [];
+      for (const [p0,p1,p2,p3] of planes)
+        for (const a of grps[p0]) for (const b of grps[p1]) for (const d of grps[p2]) for (const e of grps[p3]) bets.push([a,b,d,e]);
+      for (let i=0;i<8;i++) for (let j=i+1;j<8;j++) {
+        const gi=grps[i], gj=grps[j];
+        for (let a=0;a<gi.length;a++) for (let b=a+1;b<gi.length;b++)
+          for (let d=0;d<gj.length;d++) for (let e=d+1;e<gj.length;e++) bets.push([gi[a],gi[b],gj[d],gj[e]]);
+      }
+      for (let w=0;w<8;w++) {
+        const {edges, evenT, oddT} = smallT54Edges(grps[w]);
+        for (const e of edges) bets.push(e);
+        const nonInc = planes.filter(pl => !pl.includes(w)).map(pl => ({pl, sum: pl.reduce((s,x)=>s+weights[x],0)})).sort((a,b)=>a.sum-b.sum);
+        const pSmall = nonInc[0].pl, pSecond = nonInc[1].pl;
+        const evenFirst = evenT.length >= oddT.length;
+        const pEven = evenFirst ? pSmall : pSecond, pOdd = evenFirst ? pSecond : pSmall;
+        for (const t of evenT) for (const x of pEven) for (const v of grps[x]) bets.push([...t, v].sort((a,b)=>a-b));
+        for (const t of oddT) for (const x of pOdd) for (const v of grps[x]) bets.push([...t, v].sort((a,b)=>a-b));
+      }
+      return bets;
+    }
+
+    const SLIP_ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw';
+    const CANON_SLIPS = {
+      '39_3:grid': 'ABDEFGHIJK GUVWXYZab ABLMNOPX ACSThk ACcdfg BCQRik BCUVef HIWhij HJWklm ACQjl AQRhm AUWeg BCSjm BSTil DEQTd DFQSc DFRTg DGRSd EFRSf EGQSg EGRTc FGQTf HNdeg IKUlm ILefg IQRYZ ISTZa JKVhi JOcef JSTXY KMdef KPceg KQRXa LNRSV LPQTW MNRTW MOQTU MPRSU NOQSW OPRTV VWcde ARil ARjk ATim AUVc AVWf BQhl BRjl BThm BTjk BUcd BVcg BWdf CLNb CLOa CLPZ CMNa CMOY CNOZ CNPY COPb CRhl CUWc CVWg DERe DGTe DLhm DLjk DMhk DMil DNik DNjl DOhl DOjm DPim EFQe ELhk ELim EMhm EMik EMjl ENhl ENjk EPil FGSe FLil FMhl FMim FMjk FNhk FNjm FOik FPhm FPjl GLhl GLik GNhm GOil GOjk GPhk GPjm HIUk HIVl HJUj HKUh HKVm HLcg HMcf HOcd HPdf HQXY HQZa HRXb HRYa HSXa HSZb HTXZ HTab IJUi IKVj IKWk IMcd INcf IOcg IOdf IPde IQab ISXb ITYb IVkm JKUk JKWj JLcd JMeg JNcg JNdf JOdg JPfg JQXZ JQYa JRYb JRZa JSab JTZb KLcf KLdg KNcd KOfg KQYb KRZb KSXZ KSYa KTXb KTYZ KUij KVkl LMSW LMTV LOQV LORW LQSU LRTU MOSV MPQV NORU NPQU NQTV UVdg Xchj Xeij Xekl Xfhi Xflm Xgkm Yckm Ydij Ydlm Yehj Yghi Ygkl Zcij Zclm Zdkl Zekm Zghj ackl adhj aehi aelm afij afkm bdhi bdkm bfhj bfkl bgij bglm',
+      '39_3:two_clique': 'ABCDEFGHIJ CILMNOPQRS UVWXYZabcf Yadghijklm AEKRST BHKPQT DJKNOT FGKLMT ABKLO ADLPT AFKNP AFOQT AHMNT BGOST BJMRT DGKPR DHKMS EGKOQ EGNPT EHKLN EJKMP EJLQT FJKQR FJPST UXegl UZehi Ubekm VZelm Vcdeg Vefij WZegj Wbdei Wcehl Xcejk Xdefm befgh ABMS ABPR ACKM ADOS ADQR AEMQ AEOP AFLS AGLQ AGMO AGNS AHOR AHPS AIKQ AJNR AJQS BCKN BCLT BDLN BDMQ BDOR BDPS BEMO BEQS BFLP BFNQ BFRS BGMP BGQR BHLR BHNO BIKR BINT BJNS BJOP CDKQ CDRT CEMT CFNT CHKR CHST CIKT DELO DENR DFLQ DFMR DFNS DGMN DGQS DHNP DHOQ DIKL DIMT DJLM DJPQ EFLR EFMN EFPQ EGLS EGMR EHOT EHQR EJOR FGOP FHLO FHMP FHQS FHRT FJLN FJMO FKOS GHLP GHNR GIKS GIQT GJLO GJMQ GJRS HIKO HILT HJNQ HJOS HJPR JKLS UVdk UVhl UVim UWdh UWgk UWil UWjm UXdj UXhk UYde UZdl UZjk Uaej Ubdg Ubhj Ucdm Ucgi Uckl Ufgm Ufik Ufjl VWek VWgm VWjl VXdi VXgj VXhm VZgh VZik Vaeh Vbgi Vbjm Vbkl Vcil Vdfh Vfgl Vfkm WXgh WXim WYem WZdm WZhk Wbgl Wbhm Wbjk Wcij Wdfk Wfhi Wflm XYeh XZgi XZjm XZkl Xaei Xbdh Xbik Xblm Xcdl Xcgm Xfgk Xfhl YZek Yefl Zade Zbdj Zbgm Zbhl Zcgl Zchj Zckm Zdfi Zfhm aefk bcdk bcgj bchi bdfl bejl bfim cdfj ceim cfhk',
+      '49_3:ring1': 'ABCK ABDL ABEM ABFN ABGO ABHP ABIQ ABJR ACDS ACET ACFL ACGM ACHN ACIO ACJP ADEK ADFQ ADGR ADHT ADIM ADJN AEFS AEGL AEHO AEIP AEJQ AFGK AFHR AFIT AFJM AGHS AGIN AGJT AHIK AHJL AIJS Aopq Aors Aotu Aprt Apsu Apvw Aqst Aquw BCDO BCEP BCFQ BCGR BCHL BCIM BCJN BDEQ BDFK BDGP BDHR BDIS BDJT BEFO BEGK BEHN BEIL BEJS BFGM BFHT BFIP BFJL BGHQ BGIT BHIO BHJK Bopr Boqu Bosv Bpqt Bpsw Bqrs Bqvw Brtv Bruw CDER CDFM CDGN CDHP CDIQ CDJK CEFN CEGO CEHS CEIK CEJL CFGP CFHO CFIR CFJS CGHT CGIL CGJQ CHJM CIJT Cops Coqv Cotw Cpqu Cptv Cqrw Crst Cruv Csuw DEFP DEGM DEHL DEIN DEJO DFGS DFHN DFIO DFJR DGHK DGJL DHJQ DIJP Dopt Doqw Douv Dpqv Dpuw Dqru Drsv Drtw EFGR EFHM EFIQ EFJT EGHP EGIS EGJN EHIR EIJM Eopu Eort Eosw Epqw Epsv Eqrv Ersu Etuv FGHL FGJO FHIS FHJP FIJK Fopv Foru Fpqr Fpst Fqsu Fqtv Frsw Ftuw GHIM GHJR Gopw Gorv Gpqs Gpru Gqrt Gquv Gstu Gsvw HIJN Hoqr Host Houw Hprs Hptu Hqsv Hqtw Hrvw Ioqs Iorw Iotv Iprv Iptw Iqtu Isuv Joqt Josu Jovw Jprw Jpuv Jqsw Jrtu Jstv KLMU KLNV KLOW KLPX KLQY KLRZ KLSa KLTb KMNc KMOd KMPV KMQW KMRX KMSY KMTZ KNOU KNPa KNQb KNRd KNSW KNTX KOPc KOQV KORY KOSZ KOTa KPQU KPRb KPSd KPTW KQRc KQSX KQTd KRSU KRTV KSTc LMNY LMOZ LMPa LMQb LMRV LMSW LMTX LNOa LNPU LNQZ LNRb LNSc LNTd LOPY LOQU LORX LOSV LOTc LPQW LPRd LPSZ LPTV LQRa LQSd LRSY LRTU MNOb MNPW MNQX MNRZ MNSa MNTU MOPX MOQY MORc MOSU MOTV MPQZ MPRY MPSb MPTc MQRd MQSV MQTa MRTW MSTd NOPZ NOQW NORV NOSX NOTY NPQc NPRX NPSY NPTb NQRU NQTV NRTa NSTZ OPQb OPRW OPSa OPTd OQRZ OQSc OQTX ORSb OSTW PQRV PQTY PRSc PRTZ PSTU QRSW QRTb RSTX UVWe UVXf UVYg UVZh UVai UVbj UVck UVdl UWXm UWYn UWZf UWag UWbh UWci UWdj UXYe UXZk UXal UXbn UXcg UXdh UYZm UYaf UYbi UYcj UYdk UZae UZbl UZcn UZdg Uabm Uach Uadn Ubce Ubdf Ucdm VWXi VWYj VWZk VWal VWbf VWcg VWdh VXYk VXZe VXaj VXbl VXcm VXdn VYZi VYae VYbh VYcf VYdm VZag VZbn VZcj VZdf Vabk Vacn Vbci Vbde WXYl WXZg WXah WXbj WXck WXde WYZh WYai WYbm WYce WYdf WZaj WZbi WZcl WZdm Wabn Wacf Wadk Wbdg Wcdn XYZj XYag XYbf XYch XYdi XZam XZbh XZci XZdl Xabe Xadf Xbdk Xcdj YZal YZbg YZck YZdn Yabj Yacm Yadh Ybcl Ycdg Zabf Zadi Zbcm Zbdj Zcde abcg abdl bcdh efgo efhp efiq efjr efks eflt efmu efnv eghw egip egjq egkr egls egmt egnu ehio ehjv ehkq ehlr ehms ehnt eijw eiku eilv eimr eins ejko ejlp eklw ekmp elmo elnq emnw fght fgiu fgjv fgkp fglq fgmr fgns fhiv fhjo fhku fhlw fhmq fhnr fijt fiko filp fims finw fjkq fjlu fjmp fklv fkmt flno ghir ghjs ghkv ghlu ghmo ghnp gijo gikt gilw gimq ginv gjku gjlr gjmw gjnt gklo gkms gknq glmp hiju hiks hilt himw hinq hjkr hjlq hjmt hjnw hklp hkno hlmv hlns hmnu ijkv ijls ijnr iklr iknp ilmu imnt jklt jkns jlnv jmno klmq klnu kmnr',
+      '49_3:ring2': 'ABCJ ABDK ABEL ABFM ABGN ABHO ABIP ACDQ ACER ACFS ACGK ACHL ACIM ADEJ ADFN ADGO ADHP ADIR AEFQ AEGS AEHK AEIN AFGJ AFHR AFIL AGHM AGIQ AHIS Amno Ampq Amrs Amtu Amvw Anps Anqr Antv Aopu Aoqv Aorw Aprt Aqst Aquw Aruv BCDO BCEP BCFK BCGL BCHM BCIN BDEQ BDFJ BDGP BDHR BDIS BEFO BEGJ BEHN BEIK BFGQ BFHL BFIR BGHS BGIM BHIJ Bmnp Bmoq Bmrt Bmsu Bnor Bnqt Bnsv Bops Botu Bovw Bpqr Bptv Bpuw Bqsw Bquv CDEK CDFP CDGM CDHN CDIL CEFJ CEGO CEHQ CEIS CFGR CFHO CFIQ CGHP CGIJ CHIK Cmnq Cmop Cmru Cmst Cnos Cnpt Cnrv Coqr Cotv Couw Cpqs Cprw Cpuv Cqtw Csvw DEFL DEGN DEHM DEIO DFGS DFHK DFIM DGHL DGIK DHIQ Dmnr Dmos Dmpt Dmqu Dnot Dnpq Dnsu Dnvw Dopv Doqw Dpru Dpsw Dqrs Dqtv Drtw EFGP EFHS EGHR EGIL EHIP Emns Emor Empu Emqt Enou Enpv Enqw Eopq Eost Eprs Eptw Eqru Eqsv Ertv Esuw FGHN FGIO Fmnt Fmou Fmpr Fmqv Fmsw Fnov Fnpu Fnrs Fopw Fort Fpqt Fpsv Fqrw Fqsu Ftuv Gmnu Gmot Gmps Gmqw Gmrv Gnow Gnqv Gopr Goqs Gouv Gptu Gpvw Gqrt Grsu Gstv Hmnv Hmow Hmqr Hnop Hnqs Hnrt Hnuw Hoqt Hors Hpqu Hprv Hpst Hqvw Hsuv Imnw Imov Imqs Inoq Inpr Inst Inuv Iopt Ioru Iosw Ipqv Ipsu Iqtu Irsv Itvw JKLT JKMU JKNV JKOW JKPX JKQY JKRZ JKSa JLMb JLNc JLOU JLPV JLQW JLRX JLSY JMNT JMOZ JMPa JMQc JMRV JMSW JNOb JNPU JNQX JNRY JNSZ JOPT JOQa JORc JOSV JPQb JPRW JPSc JQRT JQSU JRSb KLMX KLNY KLOZ KLPa KLQU KLRV KLSW KMNZ KMOT KMPY KMQa KMRb KMSc KNOX KNPT KNQW KNRU KNSb KOPV KOQc KORY KOSU KPQZ KPRc KQRX KQST LMNa LMOV LMPW LMQY LMRZ LMST LNOW LNPX LNQb LNRT LNSU LOPY LOQX LORa LOSb LPQc LPRU LPSZ LQSV LRSc MNOY MNPV MNQU MNRW MNSX MOPb MOQW MORX MOSa MPQT MPSU MQSZ MRSY NOPa NOQV NORZ NOSc NPQY NPRb NPSW NQRa NRSV OPQU OPSX OQRb OQSY ORST PQRV PQSa QRSW TUVd TUWe TUXf TUYg TUZh TUai TUbj TUck TVWl TVXe TVYf TVZg TVah TVbi TVcj TWXd TWYk TWZf TWag TWbh TWci TXYl TXZj TXak TXbg TXch TYZd TYae TZal TZbe Tabd Tacf Tbcl UVWi UVXj UVYk UVZe UVaf UVbg UVch UWXk UWYd UWZj UWal UWbf UWcg UXYi UXZd UXae UXbh UXcl UYZf UYaj UYbe UZak UZbi Uacd VWXg VWYh VWZk VWaj VWbd VWce VXYd VXZi VXal VXbf VXck VYZj VYag VYbl VYci VZad VZbh VZcf Vabe WXYj WXZh WXai WXbl WXcf WYZg WYaf WYbi WYcl WZae WZcd Wabk Wach Wbcj XYZk XYah XYcg XZag XZce Xabj Xbci YZai YZch Yack Ybcd Zabf Zacj Zbcg defm degn deho deip dejq dekr dels dfgt dfhu dfiv dfjw dfkn dflo dghm dgiq dgjp dgks dglr dhit dhjv dhkw dhln diju dikm dilw djko djlt dklp efgq efhr efis efju efkv efln eghp egim egjo egkt eglu ehiq ehjs ehkm ehlv eijr eikw eilo ejkn ejlp eklq fghs fgir fgjv fgku fglw fhim fhjt fhko fhlp fijn fikq filt fjkr fjls fklm ghiu ghjw ghkv ghlo gijs gikn gilp gjkq gjlm hijo hikr hils hjku hjlq hklt ijkv iklu jklw',
+      '49_3:union': 'efghijklmn efopqrstvw giuvw gjoru gnpqu hiqru hjptu hlouv ikotu jlqsu klpuw knruv lmrtu mnosu ABCK ABDL ABEM ABFN ABGO ABHP ABIQ ABJR ACDS ACET ACFL ACGM ACHN ACIO ACJP ADEK ADFQ ADGR ADHT ADIM ADJN AEFS AEGL AEHO AEIP AEJQ AFGK AFHR AFIT AFJM AGHS AGIN AGJT AHIK AHJL AIJS AUVW AUXY AUZa AUbc AVXZ AVYa AVbd AWXd AWYc AXab AZcd BCDO BCEP BCFQ BCGR BCHL BCIM BCJN BDEQ BDFK BDGP BDHR BDIS BDJT BEFO BEGK BEHN BEIL BEJS BFGM BFHT BFIP BFJL BGHQ BGIT BHIO BHJK BUVX BUWZ BUYa BUbd BVWb BVYc BVZd BWYd BWac BXYb BXad BZab CDER CDFM CDGN CDHP CDIQ CDJK CEFN CEGO CEHS CEIK CEJL CFGP CFHO CFIR CFJS CGHT CGIL CGJQ CHJM CIJT CUVY CUWa CUXc CUZd CVWc CVZa CWXZ CWbd CXYa CYZb CYcd Cabc DEFP DEGM DEHL DEIN DEJO DFGS DFHN DFIO DFJR DGHK DGJL DHJQ DIJP DUVZ DUWb DUXd DUac DVWd DVYb DWXa DWYZ DXYc DXZb DYad Dbcd EFGR EFHM EFIQ EFJT EGHP EGIS EGJN EHIR EIJM EUVa EUWc EUYb EVWX EVYZ EVbc EWYa EWZb EXYd EXZc EZad FGHL FGJO FHIS FHJP FIJK FUVb FUWd FUYc FVWY FVXa FVZc FWXb FWZa FXYZ FXcd FYab FZbd GHIM GHJR GUVc GUXZ GUYd GVWZ GVXY GVab GWXc GWad GXbd GYZc HIJN HUVd HUXa HUZb HVWa HVXb HWXY HWZc HXZd HYZa HYbc Habd IUWX IUYZ IUab IUcd IVXc IVYd IWYb IWZd IXZa IYac IZbc JUWY JUXb JUZc JUad JVXd JVZb JVac JWab JWcd JYZd KLMU KLNV KLOW KLPX KLQY KLRZ KLSa KLTb KMNc KMOd KMPV KMQW KMRX KMSY KMTZ KNOU KNPa KNQb KNRd KNSW KNTX KOPc KOQV KORY KOSZ KOTa KPQU KPRb KPSd KPTW KQRc KQSX KQTd KRSU KRTV KSTc LMNY LMOZ LMPa LMQb LMRV LMSW LMTX LNOa LNPU LNQZ LNRb LNSc LNTd LOPY LOQU LORX LOSV LOTc LPQW LPRd LPSZ LPTV LQRa LQSd LRSY LRTU MNOb MNPW MNQX MNRZ MNSa MNTU MOPX MOQY MORc MOSU MOTV MPQZ MPRY MPSb MPTc MQRd MQSV MQTa MRTW MSTd NOPZ NOQW NORV NOSX NOTY NPQc NPRX NPSY NPTb NQRU NQTV NRTa NSTZ OPQb OPRW OPSa OPTd OQRZ OQSc OQTX ORSb OSTW PQRV PQTY PRSc PRTZ PSTU QRSW QRTb RSTX eisu ejuw ekqu emuv entu fhuw fjuv fksu fmqu ghps ghtv gioq gipr gjpv gjqt gkos gkqv gkrt glop glqw glrs gmpt gmrv gmsw gnow gnsv gstu hipw hist hjqv hjsw hkow hkqt hkrs hlpq hlrw hmop hmqs hmvw hnot hnpv ijpq ijrw ijtv ikps ikqw ilos ilqt ilrv imov impu imrs inop inqs intw jkpr jkst jkvw jltw jmot jmsv jnov jnqw jnrs klqr kltv kmpv kmrw knoq knpt knsw lmow lmqv lnor lnps lnvw mnpw mnqr mntv',
+      '39_4:paley': 'ABCDEFGHIJ DFHMNOPQRS TUVWXYZabc UWZfghijkl AIJKLMPQ BCGKLMNO TXYdfghm TXbdeijk Vacdeghj abcdfilm ABJLORS ACIKNRS BEILNQS CEJKOQS CEJLNPR EFGKLPS EHIKLOR TUaegim TVZdefl TVcfjkm TWcehlm UYbdegl UZcdekm VWYdijm VWbefgm VXahikm VYceikl XYaejlm Yabefhk ABCNPQ ABEMPR ABFKOP ABHKMS ACFLOQ ACHLMR ADELMO ADGLNP ADJKNO AEFKMN AEINOP AGHKOQ AGIMOR AGJMNS BCDKPS BDFKLR BEHKPQ BFJKNQ BGIPQR BIJMNR CDGLRS CDHKLQ CDILOP CFILMS CFJKMR CGHKPR DEGKNR DGIKQS EGLMQR EHJLMS FIJLNO GHJLNQ GIJOPS TUVdhi TUbjlm TWYefi TWcdgk TXZilm TXafkl TYahij TYcdjl Tabfgj Tbcghi UVXefk UVXgjm UVYehm UWbdhm UXadhl UXcehi UYadjk UYbikm Ubcefj VWbdkl VXZegi VXcfhl VYZdhk VYZglm VYafgi VYbfjl WXYegk WXadef WXcgim WZadgm Wabjkm XYbhil XYchjk XZbfkm XZcdfj Xbcgkl YZadei YZcefg YZchim Yacgkm Zbehjm ABDNR ABDQS ABEKL ABFNS ABFQR ABGKR ABGMQ ABHLQ ABHNO ABIOQ ACDMP ACDOS ACELS ACEOR ACFPR ACGQR ACHOP ACJPS ACMQS ADEKQ ADHLS ADIPS ADJQR ADKMR AEFPQ AEFRS AEHMQ AEHNS AEIMS AEIQR AEJKR AEJNQ AFGLM AFGNO AFGQS AFHKR AFHLP AFINQ AFIOS AFJKS AFJMO AFJNP AFLNR AGHMP AGHRS AGILS AHIMN AHIPR AHJNR AHJQS AHKNP BCDMQ BCEKR BCEOP BCFQS BCHMP BCHNR BCIKQ BCILR BCIOS BCJLQ BCMRS BCOQR BDEMS BDENP BDEQR BDGNQ BDGOS BDHKO BDHLN BDIKN BDIMP BDIOR BDJKM BDJOP BDLOQ BEFLO BEHMO BEHRS BENOR BFGMP BFGOQ BFGRS BFHLM BFILP BFIMO BFJMS BFJPR BGHLS BGHMR BGIMS BGJKP BGNPS BHINP BHJKL BHJNS BHJOQ BHLOP BIJKO BJPQS BKNPR BKQRS BLMPS CDENO CDFKO CDFLN CDIMN CDJLM CDJOR CEFMQ CEFNS CEGMS CEHKM CEHNQ CEHPS CEIKP CEIMO CFGKQ CFGNR CFGOP CFHKN CFINP CFIOR CFJPQ CGHQS CGIMP CGLPQ CHINO CHIPQ CHJMQ CHJRS CHLNS CIJNQ CIMQR CJMOP DEGMP DEGOQ DEHKS DEHLP DEIMR DEIOS DEIPQ DEJKP DEJMQ DEJNS DFIKM DFJLQ DGHLM DGINO DGJKL DGJMO DGJPQ DGKOP DHIKP DHJKR DHJLO DIJNP DIJOQ DIJRS DILQR DJLPS DKLMS EFGMO EFGNQ EFHLQ EFINR EFIOQ EFJMP EFKQR EGHMN EGHOP EGIKM EGIRS EGJLO EGNOS EHIMP EHJNO EHJQR EIJKN EJMOR EKMOP ELOPQ FGHKM FGHLO FGIKO FGILR FGINS FGJMQ FGJOR FHIKS FHJKO FHJLR FIJQR FIKPR GHILP GHIMQ GHINR GHKNS GIJKR GIKNP GILOQ GJMPR GJQRS GKMRS GLOPR HIJMO HIKNQ HJKMN HJKPS IKMOS ILPRS JKLNS JKOPR KLNQR TUVfg TUWdj TUWkm TUXhj TUYek TUYhl TUZeh TUZfm TUahk TUbdf TUcfh TUcgj TUcil TUdkl TVWej TVWgh TVXem TVXfi TVXgk TVXjl TVYeg TVZhm TVZik TValm TVbdm TVbil TVcgl TVehk TVgij TWXdl TWXfj TWXhi TWZdi TWZeg TWafh TWajl TWbfl TWbhj TWcij TWgjm TXZgj TXZhk TXaeh TXcef TXegl TYZfk TYZjm TYagl TYbem TYbkl TYgjk TZaej TZafi TZagh TZakm TZbgk TZbhl TZcdh TZcei TZcgm TZckl Tabdh Tabel Tacek Tadjm Tefgk Tefhj UVWde UVXil UVYgk UVZdg UVZim UVafl UVaij UVbhl UVbjk UVcgi UVdfj UVdlm UVejl UWXdk UWYgm UWadi UWaek UWalm UWbei UWcdl UWceg UWcfm UWejm UXYgi UXZej UXZhm UXagk UXbfg UXdfi UXklm UYZdf UYagh UYail UYbhj UYcdh UYcfl UYeij UYfjm UZaef UZajm UZbdi UZbgm Uabhi Uabkl Uacel Uachm Uacik Uafkm Ubchk Ucdfg Ucdij Ucglm Udefh Ueflm VWXeh VWXjk VWYfh VWZkm VWagk VWahl VWbhi VXYde VXZhj VXZkl VXafj VXagl VXbdg VXblm VXcdm VYZej VYadl VYbgh VZaek VZafm VZail VZbfh VZbgj VZcfi VZcgk Vabei Vadfk Vbchm Vbcij Vbfik Vdgik Vefhi Vhjlm WXZdh WXZem WXahj WXail WXbel WXbfi WXbhk WXcfk WXdgj WXflm WYZdl WYZeh WYZfm WYadh WYafl WYagj WYaik WYbej WYblm WYcdf WYcgh WYhkm WZael WZbdf WZbim WZcjm WZdej Wabgi Wacei Wacfj Wacgl Wachk Wbcde Wbcfh Wbcjl Wcdhi Wcejk Wdehk Wdeil Wdfkm Weikm XYZfl XYZik XYbgj XYcdi XYdkl XYfij XZafg XZajk XZbdl XZcgh XZdgk XZehl Xabgm Xacdk Xagij Xbcdh Xbcem Xbegh Xbfhj Xcdel Xcijl Xdgil Xefgj Xefil YZafj YZakl YZbdm YZbgi YZbjk YZdgj Ybcdk Ybcjm Ycgij Ydfik Yeghi Yfklm Zabdj Zabeg Zacfk Zachl Zacij Zadfh Zbcik Zbdgh Zbefi Zbekl Zcdgl Zcejl Zdhlm abghl acjkl aefij aegkl aehil afhjm bdfgk bdgjm bdhjl bhklm cdhkl ceijm defgi defjm dehim dgklm dhjkm egjkm',
+      '49_4:ag32': 'GHJKYZbc STVWdfgi ABCqrtu ABDEdei ACDFdfh ADErstw BCEFefg BEFqsuw CDFqstv GHILNOQ GHKjkmn GIKdegh HIJefhi HIKRTUW IJKjkop LMOPdfg MNPQghi RSUVehi RSVXZac STUXYab XYZtuvw fhimnop ABCsvw ABDLMP ABDRTW ABDXYa ABELNO ABEYZb ABFOPQ ABFSTV ACDYZc ACELMQ ACEghi ACFMNP ACFUVW ACFXZb ADEquv ADFGHI AEFRSU AFqrvw BCDMNO BCDRSU BCDabc BCEXYc BCFLNQ BDEGHJ BDEUVW BDFIJK BDFghi BDrsuv CDFRTV CEFGHK CEFSTW CEFruv CEjlmo DEFLNP DEFYZa DFklno GHIlno GIJMOP GIJSVW GIKXYa GJKSTU GJKfgi GJjlnp HIJXab HJKLOP HJKMNQ HJKRSV HJklmp IJKlmn LMNRVW LMNrtw LMNsuv LMOXZb LMPabc LNPXYa LNPefi LNQYZc LOPqvw LOPrtu LOQTVW LOQsuw LPQSUW LPQdeh MNOYZa MNPXZc MNQXYb MOPSVW MOPqrs MOQefh MPQTUV MPQquw MPQrtv NOPTUW NOPstw NOQRUV NOQdeg NOQqtv NPQRST OPQYZb RSTjop RSTkmn RTUdfh RTWZbc RUVjmp RUVlno RUWkmo SUVknp SUWjkl SVWjmo TUWegh TUWjmn TUWlop TVWkmp UVWXZb UVWYac XYZegi Xabfgh Xabqrt Xacdhi Xbcqsv Yabdef Yabrsu Yacegh Yacqsw Ybcfhi Zabehi Zacfgi Zacrsv Zbcdgh Zbcqrw defjkm dghjlm dgijkp dhikln egiklm ehijko fghklp fgijln ABCHJ ABCIK ABCSW ABCTU ABCdg ABERV ABEac ABFYc ABFZa ABFfi ABGHK ABMNQ ABefh ABjkm ABjop ABklo ABlmn ACDNQ ACDOP ACDST ACDeg ACETV ACEXa ACEbc ACFYa ACefi ACjko ACjnp ACkln AClop ACmno ADEGK ADESW ADETU ADEfg ADFtu ADRSV ADjkn ADjlp ADkop ADlmo ADmnp AEFGJ AEFeh AEFtv AEIJK AEXZc AEjmp AEklm AEknp AElno AFabc AFdeg AFjln AFkmn AFlmp AFnop AFsuv BCDPQ BCEMP BCERW BCFXa BCFYb BCFZc BCGHI BCYZa BCdeh BCdfi BCjkn BCjmp BCklp BClno BDEqr BDFSW BDFTU BDFtw BDXZc BDdfg BDjkl BDkmo BDlmp BDnop BDqvw BEFGI BEFdh BERTU BEXZa BEjko BEjnp BEkmn BEmop BEqtv BErvw BFjlo BFjmn BFklm BFlnp BFrst BFtuv CDEGI CDEJK CDEdg CDEfi CDEtu CDEvw CDFHJ CDFrw CDXZa CDjno CDkmn CDlnp CDmop CDquw CEFIJ CEFdi CEOPQ CERSV CEkmp CEkno CEqrs CEqtw CFLMO CFjkm CFjlp CFkop CFmnp CFtuw DEFOQ DEFRW DEFbc DELMO DEMNQ DESTV DEXZb DEefh DEjkm DEjln DEjop DEmno DFLMQ DFXYb DFefi DFjkp DFjmo DFqru DFuvw EFMNO EFjno EFklp EFkmo EFlmn EFqrt GHIZa GHJmo GHKMO GHKNP GHKlp GHMPQ GHRVW GHSTW GHSUV GHXac GHdef GHdhi GHegi GHfgh GHkop GHqtv GHquw GHrsv GHrtw GHstu GIKPQ GIRSU GITUV GIXZb GIabc GIdfi GIjkl GIjmp GIkmo GIknp GIqst GIquv GIruw GItvw GJKNO GJKRW GJLMQ GJNPQ GJRTV GJXZa GJdei GJdfh GJklo GJqsv GJqtu GJrsu GJrtv GJstw GKLMN GKRUV GKTVW GKlmo GKnop GKqru GKqsw GKrst GKuvw HIJNP HIJSU HIKMP HIKXc HIKfg HISTV HIXYZ HIYac HIjmo HIjnp HIqtu HIqvw HIrsw HIrtv HIsuv HJKeg HJTVW HJdgi HJjno HJqst HJruv HJsvw HJtuw HKXZa HKdfi HKghi HKklo HKmop HKqrs HKquv HKruw HKtvw IJKLM IJKOQ IJKZa IJLPQ IJRST IJRUV IJXYc IJdfg IJqru IJqsw IJrsv IJrtw IJstu IJuvw IKLNP IKMNO IKSUV IKqrt IKqsu IKruv IKsvw IKtuw JKUVW JKXac JKdef JKdhi JKqrw JKqtv JKrtu JKsuv LMNTU LMNdh LMOYc LMOei LMPYZ LMQXc LMQZa LMQeg LMQfi LMRST LMSUV LMjkl LMjmp LMjno LMkmo LMqtv LNOYb LNOac LNOhi LNPZb LNQab LNQdi LNQfh LNjmn LNlmo LNlnp LNquw LOPRT LOQRS LOQgi LOQqr LORUW LOknp LOlmn LOlop LPQqs LPQtw LPRUV LPjop LPkno LPlmp LPstv LQjmo LQjnp LQkmp LQqtu LQruv MNObc MNPde MNQac MNQdf MNSUW MNefg MNjmo MNlmp MNlno MNqtu MNqvw MOPRU MOQST MOQUW MOQdi MOQtu MOQvw MOkmp MOkno MOlmo MOqtw MOquv MOruw MOstv MPQRW MPjmn MPstu MPsvw MQjop MQlnp MQstw NOPdh NOPqu NOPrv NOQSW NOQru NOXYc NOdfi NOjnp NOkmn NOkop NPQVW NPQuv NPSUV NPjno NPkmo NPknp NPlop NPruw NQXZa NQjkl NQjmp NQkno NQlmn NQqrs NQstu NQsvw OPXZa OPdei OPjkl OPjmo OPlnp OPsuv OQXYa OQXZc OQabc OQjmn OQkmo OQlmp OQlno OQrtw PQXYc PQdfi PQefg PQkmn PQkop PQlmo RSTeg RSWYb RSWef RSdgh RSqrs RSrtw RSstu RSsvw RTUXc RTUZa RTUgi RTVXb RTVgh RTWde RTWhi RTYac RTefi RTjkl RTlmo RTlnp RTquv RTrtu RTrvw RTstv RTsuw RUVdg RUWdi RUWnp RUXYZ RUYbc RUefg RUqtu RUrtv RUsuv RVWeg RVWjk RVWlp RVWmn RVYab RVdef RVkop RVqvw RVruv RVstw RWXYa RWfgh RWjno RWqtv RWruw STVbc STWXZ STWac STYZc STefh STlmp STlno STqtu STruv STstw SUVlm SUWde SUWmp SUZbc SUfgh SUjno SUqvw SUruw SUstv SVYZb SVlop SVquw SVrtv SWXbc SWYZa SWjnp SWkno SWlmn SWrtu SWsuv TUVde TUVjl TUVmo TUkno TUrtw TUstu TUsvw TVWno TVYZa TVjnp TVlmn TVqrs TVqtw TVruw TVsuv TWXYc TWquw TWrtv UVWdh UVqtv UVrtu UWefi UWqrs UWqtw UWruv UWsuw VWefh VWquv VWrvw VWstu XYZdf XYdgh XYjlo XYkln XYnop XYqru XYqst XYrsv XZfhi XZjkn XZjlp XZmnp XZqrv XZqsw XZrsu Xacef Xacru Xactw Xajkp Xajln Xaqsu Xarsw Xbcdf Xbceh Xbcgi Xbcuw Xbjkm Xbmno Xcjlm Xcklp Xcmop Xcrst YZdhi YZfgh YZjko YZklp YZmno YZqsu YZrst Yabvw Yacrt Yajlp Yamop Yaqrv Ybcqu Ybcrv Ybcst Ybdgi Ybjkn Ybjlm Ybmnp Ycjkm Ycjln Zabsw Zabuv Zactu Zajkm Zajlo Zakln Zaqru Zbcsu Zbjln Zbklm Zbmop Zbqst Zcdef Zcjkp Zcklo Zcnop abklo abnop abtuw acjkn acklm acmno acuvw bcjko bcjlp bckln bctvw defop dejln deklp demno deqrw deqsv derst detuv dfklo dfqru dfqst dftvw dghko dgilo dgmnp dgqrv dgqsw dgrsu dgtuw dhqsu dhrsw diqrt dirsv diuvw efjlp efkln efqsw efrsu eftuw eghjp eghlo eghmn egino egmop egqru egrsw egtvw ehilp ehqrt ehuvw eiqst fgjko fgqrt fguvw fhjlo fhqrw fhqsv fhrst fiqrv fiqsu firsw fituv ghjkn ghqst ghrsv ghtuv giqrw giqsv girst hiqru hiqsw hitvw',
+    };
+    const SLIPS_PER_PAGE = 12;
+    function decodeSlips(key, cls) {
+      const lookup = (key === '39_3' && cls === 'grid_comp') ? '39_3:grid' : `${key}:${cls}`;
+      const enc = CANON_SLIPS[lookup];
+      if (!enc) return [];
+      return enc.split(' ').map(tok => Array.from(tok, ch => SLIP_ALPH.indexOf(ch) + 1));
+    }
+    function combSmall(n, k) {
+      if (k < 0 || k > n) return 0;
+      let r = 1;
+      const kk = Math.min(k, n - k);
+      for (let i = 1; i <= kk; i++) r = (r * (n - kk + i)) / i;
+      return r;
+    }
+    function forEachKTuple(arr, k, cb) {
+      const buf = new Array(k);
+      function rec(start, depth) {
+        if (depth === k) { cb(buf); return; }
+        const limit = arr.length - (k - depth);
+        for (let i = start; i <= limit; i++) {
+          buf[depth] = arr[i];
+          rec(i + 1, depth + 1);
+        }
+      }
+      rec(0, 0);
+    }
+
+    let state = { key:'39_2', cls:'turan', index:'0', perm:null, baseBets:[], bets:[], blocks:null, slips:[], slipPage:0, slipSize:'all', page:0, filter:'', draw:null };
+    const PER_PAGE = 64;
+    const fmt = n => n.toLocaleString('en-US');
+
+    function applyPerm(bets, perm) {
+      if (!perm) return bets;
+      return bets.map(b => b.map(x => perm[x-1]).sort((a,b)=>a-b));
+    }
+    function rebuild() {
+      const m = META[state.key];
+      state.blocks = null;
+      if (m.p === 2) {
+        const idxBig = BigInt(state.index || '0');
+        state.blocks = genPick2Blocks(m.v, idxBig);
+        const bs = [];
+        for (const blk of state.blocks) for (let i=0;i<blk.length;i++) for (let j=i+1;j<blk.length;j++) bs.push([blk[i],blk[j]].sort((a,b)=>a-b));
+        state.baseBets = bs;
+        state.bets = applyPerm(bs, state.perm);
+      } else if (state.key === '39_3') {
+        state.baseBets = state.cls === 'two_clique'
+          ? (() => { const a=[], b=[]; for(let i=1;i<=20;i++)a.push(i); for(let i=21;i<=39;i++)b.push(i); const o=[]; for(const s of [a,b]) for(let i=0;i<s.length;i++) for(let j=i+1;j<s.length;j++) for(let k=j+1;k<s.length;k++) o.push([s[i],s[j],s[k]]); return o; })()
+          : gen39Pick3(state.cls === 'grid_comp');
+        state.bets = applyPerm(state.baseBets, state.perm);
+      } else if (state.key === '49_3') {
+        state.baseBets = gen49Pick3(state.cls);
+        state.bets = applyPerm(state.baseBets, state.perm);
+      } else if (state.key === '39_4') {
+        state.baseBets = gen39Pick4();
+        state.bets = applyPerm(state.baseBets, state.perm);
+      } else if (state.key === '49_4') {
+        state.baseBets = gen49Pick4();
+        state.bets = applyPerm(state.baseBets, state.perm);
+      }
+      state.slips = (m.p === 2 && state.blocks) ? state.blocks : decodeSlips(state.key, state.cls);
+      state.slipPage = 0;
+      state.slipSize = 'all';
+      state.page = 0;
+      state.draw = null;
+      render();
+    }
+
+    function render() {
+      const m = META[state.key];
+      document.getElementById('game-strip').innerHTML = Object.entries(META).map(([k,v]) => `
+        <button data-k="${k}" class="px-2 py-2 rounded border text-center cursor-pointer ${k===state.key ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-semibold' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'}">${v.label}</button>
+      `).join('');
+      document.querySelectorAll('#game-strip button').forEach(b => b.onclick = () => {
+        state.key = b.dataset.k; state.cls = META[state.key].classes[0].id; state.index = '0'; state.perm = null; document.getElementById('idx-in').value = '0'; rebuild();
+      });
+
+      const cs = document.getElementById('class-sel');
+      cs.innerHTML = m.classes.map(c => `<option value="${c.id}" ${c.id===state.cls?'selected':''}>${c.name}</option>`).join('');
+      document.getElementById('badge').textContent = m.p === 2 ? 'EXACT & UNIQUE' : `LB ${fmt(m.lb)} · OPEN`;
+
+      const cost = state.bets.length * 25;
+      const netPer = m.tax ? m.gross - Math.round(m.gross*0.20) - Math.round(m.gross*0.004) : m.gross;
+      document.getElementById('kpi-row').innerHTML = `
+        <div><div class="text-[var(--muted-foreground)]">Bets</div><div class="text-base font-bold font-mono">${fmt(state.bets.length)}</div></div>
+        <div><div class="text-[var(--muted-foreground)]">Cost (NT$)</div><div class="text-base font-bold font-mono">${fmt(cost)}</div></div>
+        <div><div class="text-[var(--muted-foreground)]">Net Prize / Win</div><div class="text-base font-bold font-mono">${fmt(netPer)}</div></div>
+        <div><div class="text-[var(--muted-foreground)]">Total Labelled Solutions</div><div class="text-xs font-mono truncate" title="${m.total}">${m.total.length > 14 ? m.total.slice(0,8)+'…'+m.total.slice(-4) : m.total}</div></div>
+      `;
+
+      renderSlips();
+      renderDraw();
+      renderBets();
+    }
+
+    function getMappedSlips() {
+      const raw = state.slips || [];
+      return state.perm ? raw.map(bl => bl.map(x => state.perm[x - 1]).sort((a, b) => a - b)) : raw;
+    }
+
+    function renderSlips() {
+      const m = META[state.key];
+      const sb = document.getElementById('slips-box');
+      const mapped = getMappedSlips();
+      if (!mapped.length) { sb.innerHTML = ''; return; }
+
+      const sizeCounts = new Map();
+      let coveredBets = 0;
+      for (const bl of mapped) {
+        sizeCounts.set(bl.length, (sizeCounts.get(bl.length) || 0) + 1);
+        coveredBets += combSmall(bl.length, m.p);
+      }
+      const singleCount = state.bets.length - coveredBets;
+      const pct = state.bets.length ? ((coveredBets / state.bets.length) * 100).toFixed(1) : '0.0';
+      const sizesDesc = [...sizeCounts.keys()].sort((a, b) => b - a);
+      const sizeSummary = sizesDesc.map(s => `${s}碼×${sizeCounts.get(s)}`).join(' · ');
+
+      const filtered = state.slipSize === 'all'
+        ? mapped.map((bl, idx) => ({ bl, idx }))
+        : mapped.map((bl, idx) => ({ bl, idx })).filter(o => o.bl.length === Number(state.slipSize));
+      const maxSP = Math.max(0, Math.ceil(filtered.length / SLIPS_PER_PAGE) - 1);
+      state.slipPage = Math.min(state.slipPage, maxSP);
+      const slice = filtered.slice(state.slipPage * SLIPS_PER_PAGE, (state.slipPage + 1) * SLIPS_PER_PAGE);
+      const dset = state.draw ? new Set(state.draw) : null;
+
+      const sizeFilterHtml = sizesDesc.length > 1
+        ? `<select id="slip-size-sel" class="bg-[var(--background)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs text-[var(--foreground)]"><option value="all"${state.slipSize==='all'?' selected':''}>All sizes (${mapped.length})</option>${sizesDesc.map(s=>`<option value="${s}"${String(state.slipSize)===String(s)?' selected':''}>${s}碼 (${sizeCounts.get(s)})</option>`).join('')}</select>`
+        : '';
+      const pagerHtml = filtered.length > SLIPS_PER_PAGE
+        ? `<div class="flex items-center gap-1"><button id="spg-prev" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">Prev</button><span class="font-mono text-[var(--muted-foreground)] px-1">${state.slipPage + 1}/${maxSP + 1}</span><button id="spg-next" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">Next</button></div>`
+        : '';
+
+      const costSplit = singleCount > 0
+        ? ` · 系統組合 NT$${fmt(coveredBets * 25)} + 單式 ${fmt(singleCount)}注 (NT$${fmt(singleCount * 25)})`
+        : ` · Total NT$${fmt(coveredBets * 25)}`;
+      const noteHtml = m.slipNote
+        ? `<div class="text-[11px] text-[var(--muted-foreground)]">${sizeSummary}${costSplit}<br/>${m.slipNote}</div>`
+        : `<div class="text-[11px] text-[var(--muted-foreground)]">${sizeSummary}${costSplit} · Covers 100% of all ${fmt(state.bets.length)} bets with 0 單式 singles.</div>`;
+
+      const cardsHtml = slice.map(({ bl, idx }) => {
+        const bCount = combSmall(bl.length, m.p);
+        const hCount = dset ? bl.reduce((a, x) => a + (dset.has(x) ? 1 : 0), 0) : 0;
+        const hitWins = hCount >= m.p ? combSmall(hCount, m.p) : 0;
+        const cardCls = hitWins > 0
+          ? 'p-2 rounded border-2 border-[var(--warning)] bg-[var(--background)]'
+          : 'p-2 rounded border border-[var(--border)] bg-[var(--background)]';
+        const hitBadge = hitWins > 0
+          ? ` <span class="font-bold text-[var(--warning)]">HIT ×${hitWins}</span>`
+          : '';
+        const ballsHtml = bl.map(x => {
+          const s = String(x).padStart(2, '0');
+          return (dset && dset.has(x))
+            ? `<span class="inline-block px-1 rounded bg-[var(--warning)] text-[var(--background)] font-bold">${s}</span>`
+            : s;
+        }).join(' ');
+        return `<div class="${cardCls}"><div class="flex items-baseline justify-between gap-1 mb-0.5"><strong>Slip ${idx + 1} (${bl.length}碼 · ${bCount}注)</strong><span class="text-[10px] text-[var(--muted-foreground)]">NT$${fmt(bCount * 25)}${hitBadge}</span></div><div class="leading-relaxed">${ballsHtml}</div></div>`;
+      }).join('');
+
+      sb.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-xs">` +
+        `<div class="font-semibold text-[var(--foreground)]">Taiwan Lottery 系統包牌 (系統組合 ≤ 10碼) <span class="font-normal font-mono text-[var(--muted-foreground)]">— ${fmt(mapped.length)} slips cover ${fmt(coveredBets)}/${fmt(state.bets.length)} bets (${pct}%)</span></div>` +
+        `<div class="flex flex-wrap items-center gap-1.5">${sizeFilterHtml}${pagerHtml}<button id="btn-slips-txt" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">Export 系統包牌 (.txt)</button></div>` +
+        `</div>` + noteHtml +
+        `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs font-mono">${cardsHtml}</div>`;
+
+      const szEl = document.getElementById('slip-size-sel');
+      if (szEl) szEl.onchange = e => { state.slipSize = e.target.value; state.slipPage = 0; renderSlips(); };
+      const pp = document.getElementById('spg-prev');
+      if (pp) pp.onclick = () => { if (state.slipPage > 0) { state.slipPage--; renderSlips(); } };
+      const pn = document.getElementById('spg-next');
+      if (pn) pn.onclick = () => { if (state.slipPage < maxSP) { state.slipPage++; renderSlips(); } };
+      const ex = document.getElementById('btn-slips-txt');
+      if (ex) ex.onclick = exportSlipsTxt;
+    }
+
+    function exportSlipsTxt() {
+      const m = META[state.key];
+      const mapped = getMappedSlips();
+      const covered = new Set();
+      let coveredBets = 0;
+      for (const bl of mapped) {
+        coveredBets += combSmall(bl.length, m.p);
+        forEachKTuple(bl, m.p, tup => covered.add(tup.join(',')));
+      }
+      const singles = state.bets.filter(b => !covered.has(b.join(',')));
+      const lines = [
+        `# Taiwan Lottery 系統包牌 (系統組合 ≤ 10碼) — ${m.label} [${state.cls}]`,
+        `# Total bets: ${state.bets.length} (NT$${fmt(state.bets.length * 25)}) | 系統組合 slips: ${mapped.length} (${coveredBets} bets, NT$${fmt(coveredBets * 25)}) | 單式 singles: ${singles.length} (NT$${fmt(singles.length * 25)})`,
+        `# Zero overlap verified: ${covered.size === coveredBets && coveredBets + singles.length === state.bets.length ? 'YES' : 'NO'}`,
+        '',
+        `[系統組合 Slips (${mapped.length})]`,
+      ];
+      mapped.forEach((bl, i) => {
+        const cnt = combSmall(bl.length, m.p);
+        lines.push(`Slip ${i + 1} (${bl.length}碼, ${cnt}注, NT$${cnt * 25}): ${bl.map(x => String(x).padStart(2, '0')).join(' ')}`);
+      });
+      if (singles.length) {
+        lines.push('');
+        lines.push(`[剩餘單式 Single Bets (${singles.length})]`);
+        singles.forEach(b => lines.push(b.map(x => String(x).padStart(2, '0')).join(' ')));
+      }
+      dl(`twlottopick_${state.key}_${state.cls}_slips.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+    }
+
+    function renderDraw() {
+      const m = META[state.key];
+      const sr = document.getElementById('sim-result');
+      if (!state.draw) { sr.textContent = 'Click Random Draw or Min-Win Draw to verify ≥ 1 winning bet in the current solution.'; return; }
+      const dset = new Set(state.draw);
+      const wins = state.bets.filter(b => b.every(x => dset.has(x)));
+      const netPer = m.tax ? m.gross - Math.round(m.gross*0.20) - Math.round(m.gross*0.004) : m.gross;
+      const profit = wins.length * netPer - state.bets.length * 25;
+      sr.innerHTML = `Draw: <strong>${state.draw.map(x=>String(x).padStart(2,'0')).join(' ')}</strong> · Hits: <strong>${wins.length} / ${fmt(state.bets.length)}</strong> (${wins.length>=1?'COVERED':'UNCOVERED'}) · Net Cash: <strong>NT$${(wins.length*netPer).toLocaleString('en-US')}</strong> · Profit: <strong>${profit<0?'−':''}NT$${Math.abs(profit).toLocaleString('en-US')}</strong>` +
+        (wins.length ? `<div class="mt-1 text-[var(--muted-foreground)]">Sample winners: ${wins.slice(0,8).map(w=>'['+w.map(x=>String(x).padStart(2,'0')).join(',')+']').join(' ')}</div>` : '');
+    }
+
+    function renderBets() {
+      const fv = parseInt(state.filter, 10);
+      const list = (!isNaN(fv) && fv >= 1) ? state.bets.filter(b => b.includes(fv)) : state.bets;
+      document.getElementById('bet-count-lbl').textContent = `${fmt(list.length)} shown`;
+      const maxP = Math.max(0, Math.ceil(list.length / PER_PAGE) - 1);
+      state.page = Math.min(state.page, maxP);
+      document.getElementById('pg-info').textContent = `Page ${state.page+1}/${maxP+1}`;
+      const slice = list.slice(state.page*PER_PAGE, (state.page+1)*PER_PAGE);
+      const dset = state.draw ? new Set(state.draw) : null;
+      document.getElementById('bet-grid').innerHTML = slice.map(b => {
+        const hit = dset && b.every(x => dset.has(x));
+        return `<div class="px-2 py-1 rounded border text-center ${hit ? 'border-[var(--warning)] bg-[var(--warning)] text-[var(--background)] font-bold' : 'border-[var(--border)] bg-[var(--background)]'}">${b.map(x=>String(x).padStart(2,'0')).join(' ')}</div>`;
+      }).join('');
+    }
+
+    document.getElementById('class-sel').onchange = e => { state.cls = e.target.value; state.perm = null; rebuild(); };
+    document.getElementById('btn-go').onclick = () => { try { const v = BigInt(document.getElementById('idx-in').value.replace(/,/g,'').trim()||'0'); state.index = v < 0n ? '0' : v.toString(); state.perm = null; rebuild(); } catch {} };
+    document.getElementById('btn-prev').onclick = () => { const v = BigInt(state.index||'0'); state.index = (v > 0n ? v - 1n : 0n).toString(); document.getElementById('idx-in').value = state.index; state.perm = null; rebuild(); };
+    document.getElementById('btn-next').onclick = () => { const v = BigInt(state.index||'0'); state.index = (v + 1n).toString(); document.getElementById('idx-in').value = state.index; state.perm = null; rebuild(); };
+    document.getElementById('btn-shuffle').onclick = () => {
+      const v = META[state.key].v;
+      const arr = Array.from({length:v}, (_,i)=>i+1);
+      for (let i=v-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+      state.perm = arr; state.bets = applyPerm(state.baseBets, state.perm); state.draw = null; render();
+    };
+    document.getElementById('btn-restore').onclick = () => { state.perm = null; state.index = '0'; document.getElementById('idx-in').value = '0'; rebuild(); };
+    document.getElementById('btn-rand-draw').onclick = () => {
+      const m = META[state.key], arr = Array.from({length:m.v}, (_,i)=>i+1);
+      for (let i=m.v-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+      state.draw = arr.slice(0, m.d).sort((a,b)=>a-b); renderSlips(); renderDraw(); renderBets();
+    };
+    document.getElementById('btn-adv-draw').onclick = () => {
+      const adv = META[state.key].adv;
+      state.draw = (state.perm ? adv.map(x=>state.perm[x-1]) : adv.slice()).sort((a,b)=>a-b);
+      renderSlips(); renderDraw(); renderBets();
+    };
+    document.getElementById('filter-ball').oninput = e => { state.filter = e.target.value; state.page = 0; renderBets(); };
+    document.getElementById('pg-prev').onclick = () => { if (state.page>0) { state.page--; renderBets(); } };
+    document.getElementById('pg-next').onclick = () => { state.page++; renderBets(); };
+    function dl(name, content, type) { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); }
+    document.getElementById('btn-csv').onclick = () => dl(`twlottopick_${state.key}.csv`, state.bets.map(b=>b.join(',')).join('\n'), 'text/csv');
+    document.getElementById('btn-json').onclick = () => dl(`twlottopick_${state.key}.json`, JSON.stringify({key:state.key, count:state.bets.length, bets:state.bets}), 'application/json');
+
+    rebuild();
+  </script>
+</body>
+</html>

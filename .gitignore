@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+cpp/verifier
+cpp/optimizer
+proofs/lean/.lake/
+proofs/tlaplus/states/
+.DS_Store

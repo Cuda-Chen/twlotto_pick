@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-game="39">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>twlottopick — 39 &amp; 49 樂合彩最少注數包牌工作室</title>
+  <meta name="description" content="Exact covering-design generators, BigInt solution unranking, interactive structure visualizers, system-bet slips (系統包牌), and exhaustive C++ draw verification for Taiwan Lottery 39 樂合彩 and 49 樂合彩 (pick-2, pick-3, pick-4).">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <h1>twlottopick 樂合彩包牌工作室</h1>
+        <span class="brand-sub">39 / 49 樂合彩 · Minimum-Bet Covering Designs</span>
+      </div>
+      <div class="masthead-actions">
+        <a id="link-monograph" class="nav-link" href="../docs/explanation.html">Mathematical Monograph</a>
+        <button id="btn-theme-toggle" class="btn" type="button" aria-pressed="false" title="Toggle dark slate-ink theme">Dark Ink</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="game-strip" id="game-selector" role="tablist" aria-label="Select Taiwan Lottery game and pick size">
+      <button id="game-btn-39_2" class="game-btn" type="button" role="tab" data-key="39_2" data-g="39" aria-selected="true">
+        <span class="game-btn-top"><span class="game-btn-family">39 樂合彩</span><span class="tag tag-exact">EXACT</span></span>
+        <span class="game-btn-pick">二合 Pick-2</span>
+        <span class="game-btn-meta"><span class="game-btn-count">171 bets</span><span>NT$4,275</span></span>
+      </button>
+      <button id="game-btn-49_2" class="game-btn" type="button" role="tab" data-key="49_2" data-g="49" aria-selected="false">
+        <span class="game-btn-top"><span class="game-btn-family">49 樂合彩</span><span class="tag tag-exact">EXACT</span></span>
+        <span class="game-btn-pick">二合 Pick-2</span>
+        <span class="game-btn-meta"><span class="game-btn-count">216 bets</span><span>NT$5,400</span></span>
+      </button>
+      <button id="game-btn-39_3" class="game-btn" type="button" role="tab" data-key="39_3" data-g="39" aria-selected="false">
+        <span class="game-btn-top"><span class="game-btn-family">39 樂合彩</span><span class="tag tag-open">OPEN</span></span>
+        <span class="game-btn-pick">三合 Pick-3</span>
+        <span class="game-btn-meta"><span class="game-btn-count">2,100 bets</span><span>NT$52,500</span></span>
+      </button>
+      <button id="game-btn-49_3" class="game-btn" type="button" role="tab" data-key="49_3" data-g="49" aria-selected="false">
+        <span class="game-btn-top"><span class="game-btn-family">49 樂合彩</span><span class="tag tag-open">OPEN</span></span>
+        <span class="game-btn-pick">三合 Pick-3</span>
+        <span class="game-btn-meta"><span class="game-btn-count">2,679 bets</span><span>NT$66,975</span></span>
+      </button>
+      <button id="game-btn-39_4" class="game-btn" type="button" role="tab" data-key="39_4" data-g="39" aria-selected="false">
+        <span class="game-btn-top"><span class="game-btn-family">39 樂合彩</span><span class="tag tag-open">OPEN</span></span>
+        <span class="game-btn-pick">四合 Pick-4</span>
+        <span class="game-btn-meta"><span class="game-btn-count">24,111 bets</span><span>NT$602,775</span></span>
+      </button>
+      <button id="game-btn-49_4" class="game-btn" type="button" role="tab" data-key="49_4" data-g="49" aria-selected="false">
+        <span class="game-btn-top"><span class="game-btn-family">49 樂合彩</span><span class="tag tag-open">OPEN</span></span>
+        <span class="game-btn-pick">四合 Pick-4</span>
+        <span class="game-btn-meta"><span class="game-btn-count">30,797 bets</span><span>NT$769,925</span></span>
+      </button>
+    </nav>
+
+    <section class="kpi-strip" aria-label="Selected game summary metrics">
+      <div class="kpi-item">
+        <span class="kpi-label">Design Problem</span>
+        <span id="kpi-problem" class="kpi-value">T(39,5,2)</span>
+        <span id="kpi-name" class="kpi-sub">39 樂合彩 二合</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Active Bets</span>
+        <span id="kpi-bets" class="kpi-value">171</span>
+        <span id="kpi-cost" class="kpi-sub">NT$4,275 (NT$25/bet)</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Lower Bound</span>
+        <span id="kpi-lb" class="kpi-value">171</span>
+        <span id="kpi-status-text" class="kpi-sub">Proven Exact (Turán)</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">100% Draw Coverage</span>
+        <span id="kpi-draws" class="kpi-value">575,757</span>
+        <span id="kpi-uncovered" class="kpi-sub">0 uncovered · min hit = 1</span>
+      </div>
+      <div class="kpi-item">
+        <span class="kpi-label">Net Cash RTP / BE</span>
+        <span id="kpi-rtp" class="kpi-value">60.73%</span>
+        <span id="kpi-be" class="kpi-sub">BE ≥ 4 hits (13.83%)</span>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Workspace views">
+      <button id="tab-btn-studio" class="tab-btn" type="button" role="tab" data-tab="studio" aria-selected="true" aria-controls="panel-studio">Generator &amp; Solutions Studio</button>
+      <button id="tab-btn-bets" class="tab-btn" type="button" role="tab" data-tab="bets" aria-selected="false" aria-controls="panel-bets">Bet Table &amp; Slips (系統包牌)</button>
+      <button id="tab-btn-sim" class="tab-btn" type="button" role="tab" data-tab="sim" aria-selected="false" aria-controls="panel-sim">Draw Simulator &amp; Guarantee Tester</button>
+      <button id="tab-btn-bench" class="tab-btn" type="button" role="tab" data-tab="bench" aria-selected="false" aria-controls="panel-bench">Verification &amp; Benchmarks</button>
+    </div>
+
+    <!-- Tab 1: Generator & Solutions Studio -->
+    <section id="panel-studio" role="tabpanel" aria-labelledby="tab-btn-studio">
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Structural Class &amp; Solution Navigator</h2>
+              <p class="panel-desc">Switch between non-isomorphic families, shuffle labels, or unrank an exact BigInt solution index.</p>
+            </div>
+            <label class="toggle-label" for="toggle-groups">
+              <input id="toggle-groups" type="checkbox" checked>
+              <span>顯示號碼分群</span>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <div class="field field-grow">
+              <label for="select-class">Structural Class / Comparison Family</label>
+              <select id="select-class" class="select"></select>
+            </div>
+          </div>
+
+          <div id="class-note" class="meta-note"></div>
+          <div id="formula-box" class="formula-box"></div>
+
+          <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0;">
+
+          <div class="field-row">
+            <div class="field field-grow">
+              <label for="input-index">Exact BigInt Solution Index (<span id="index-range-label">#0 .. #196,056,702,961,398,759,479</span>)</label>
+              <input id="input-index" class="input input-mono" type="text" inputmode="numeric" value="0" placeholder="Enter BigInt index">
+            </div>
+            <div class="toolbar">
+              <button id="btn-idx-prev" class="btn btn-sm" type="button">Prev</button>
+              <button id="btn-idx-next" class="btn btn-sm" type="button">Next</button>
+              <button id="btn-idx-go" class="btn btn-primary btn-sm" type="button">Go</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field field-grow">
+              <label for="input-seed">Shuffle Seed (optional; leave blank for random)</label>
+              <input id="input-seed" class="input input-mono" type="text" placeholder="e.g. taiwan2026">
+            </div>
+            <div class="toolbar">
+              <button id="btn-shuffle" class="btn" type="button">洗亂 (Random Shuffle)</button>
+              <button id="btn-reset" class="btn" type="button">復原 (Canonical Order)</button>
+            </div>
+          </div>
+
+          <div id="studio-status" class="alert-inline" role="status" aria-live="polite">
+            Canonical order loaded. Zero network requests required — generated client-side in JS.
+          </div>
+
+          <div id="studio-quick-actions" class="toolbar" style="margin-top:0.85rem;">
+            <button id="btn-studio-open-bets" class="btn btn-sm" type="button">Browse All Bets &amp; Export</button>
+            <button id="btn-studio-open-sim" class="btn btn-sm" type="button">Test Guarantee in Simulator</button>
+            <button id="btn-studio-dl-txt" class="btn btn-sm" type="button">Download TXT</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="viz-title" class="panel-title">Combinatorial Structure Map</h2>
+              <p id="viz-subtitle" class="panel-desc">Interactive offline SVG diagram of the active covering design.</p>
+            </div>
+            <span id="viz-badge" class="tag tag-neutral">SVG</span>
+          </div>
+          <div id="viz-stage" class="viz-stage" aria-live="polite"></div>
+          <div id="viz-controls" class="plane-bar"></div>
+          <p id="viz-caption" class="viz-caption"></p>
+        </div>
+      </div>
+
+      <div id="studio-slips-panel" class="panel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Taiwan Lottery System-Bet Slips (系統包牌)</h2>
+            <p class="panel-desc">Mark these disjoint blocks on separate system-bet slips at any Taiwan Lottery retailer to guarantee at least 1 winning bet on every draw.</p>
+          </div>
+          <button id="btn-copy-slips" class="btn btn-sm" type="button">Copy Slip Summary</button>
+        </div>
+        <div id="studio-slips-grid" class="slips-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Bet Table & Practical Slips -->
+    <section id="panel-bets" role="tabpanel" aria-labelledby="tab-btn-bets" hidden>
+      <div id="bets-slips-panel" class="panel" hidden>
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Practical 系統包牌 Shortcut (Pick-2)</h2>
+            <p class="panel-desc">Instead of filling out 171 or 216 individual slips, mark these exact groups using system-bet boxes.</p>
+          </div>
+          <button id="btn-print-slips" class="btn btn-sm no-print" type="button">Print Slips</button>
+        </div>
+        <div id="bets-slips-grid" class="slips-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Bet Table &amp; Export</h2>
+            <p id="bets-summary-desc" class="panel-desc">Paginated at 100 bets per page for instant browsing even at 30,797 bets.</p>
+          </div>
+          <div class="toolbar no-print">
+            <button id="btn-export-csv" class="btn btn-sm" type="button">Export CSV</button>
+            <button id="btn-export-json" class="btn btn-sm" type="button">Export JSON</button>
+            <button id="btn-export-txt" class="btn btn-sm" type="button">Export Printable TXT</button>
+          </div>
+        </div>
+
+        <div class="field-row no-print">
+          <div class="field field-grow">
+            <label for="input-bet-search">Search bets (comma or space separated ball numbers, e.g. 03 19)</label>
+            <input id="input-bet-search" class="input input-mono" type="text" placeholder="Filter by included numbers...">
+          </div>
+          <button id="btn-clear-filter" class="btn btn-sm" type="button">Clear Filters</button>
+        </div>
+
+        <div class="no-print">
+          <span class="kpi-label" style="display:block;margin-bottom:0.2rem;">Quick-filter by ball number (AND match):</span>
+          <div id="filter-ball-picker" class="ball-picker"></div>
+        </div>
+
+        <div id="bets-grid" class="bets-grid" aria-live="polite"></div>
+
+        <div class="pagination no-print">
+          <span id="page-info">Showing 1–100 of 171 bets</span>
+          <div class="toolbar">
+            <button id="btn-page-first" class="btn btn-sm" type="button">First</button>
+            <button id="btn-page-prev" class="btn btn-sm" type="button">Prev</button>
+            <span id="page-indicator" class="input-mono" style="font-size:0.84rem;padding:0 0.4rem;">Page 1 / 2</span>
+            <button id="btn-page-next" class="btn btn-sm" type="button">Next</button>
+            <button id="btn-page-last" class="btn btn-sm" type="button">Last</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Draw Simulator & 100% Guarantee Tester -->
+    <section id="panel-sim" role="tabpanel" aria-labelledby="tab-btn-sim" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Draw Simulator &amp; 100% Guarantee Tester</h2>
+            <p id="sim-desc" class="panel-desc">Pick any 5 drawn numbers to test your active solution and inspect exact tax-adjusted payouts.</p>
+          </div>
+          <div class="toolbar">
+            <button id="btn-sim-random" class="btn btn-primary btn-sm" type="button">隨機開獎 (Random Draw)</button>
+            <button id="btn-sim-minwin" class="btn btn-sm" type="button">最差情況測試 (Adversarial Min-Win Test)</button>
+            <button id="btn-sim-clear" class="btn btn-sm" type="button">Clear Draw</button>
+          </div>
+        </div>
+
+        <div id="sim-ball-picker" class="ball-picker" role="group" aria-label="Select drawn balls"></div>
+
+        <div id="sim-draw-readout" class="meta-note" style="margin-top:0.75rem;"></div>
+
+        <div class="sim-stats">
+          <div class="stat-tile">
+            <div class="stat-tile-label">Winning Bets (Hits)</div>
+            <div id="sim-hits" class="stat-tile-val">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Gross Payout</div>
+            <div id="sim-gross" class="stat-tile-val">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Net Cash Profit</div>
+            <div id="sim-profit-cash" class="stat-tile-val">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Net Check Profit</div>
+            <div id="sim-profit-check" class="stat-tile-val">—</div>
+          </div>
+        </div>
+
+        <div id="sim-tax-note" class="formula-box"></div>
+      </div>
+
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Exhaustive Hit-Count Distribution</h2>
+              <p id="hist-subtitle" class="panel-desc">Exact C++17 OpenMP verification over all draws; your simulated hit count is highlighted in amber.</p>
+            </div>
+          </div>
+          <div id="hist-stage" class="viz-stage"></div>
+          <p id="hist-caption" class="viz-caption"></p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Winning Bets in Current Draw</h2>
+              <p id="winners-subtitle" class="panel-desc">Every winning k-tuple from the active solution.</p>
+            </div>
+          </div>
+          <div id="sim-winners-grid" class="bets-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Verification & Benchmarks -->
+    <section id="panel-bench" role="tabpanel" aria-labelledby="tab-btn-bench" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">All 6 Games — Bounds, Verification &amp; Economics</h2>
+            <p class="panel-desc">Click any row to load that game in the studio. All counts exhaustively verified with 0 uncovered draws.</p>
+          </div>
+          <div class="toolbar">
+            <button id="btn-live-verify" class="btn btn-sm" type="button">Run Live C++ Verifier (/api/verify)</button>
+          </div>
+        </div>
+
+        <div id="live-verify-status" class="alert-inline" hidden></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>T(v,p,k)</th>
+                <th class="num">Bets</th>
+                <th class="num">Cost (NT$)</th>
+                <th class="num">Uncond. LB</th>
+                <th>Status</th>
+                <th class="num">Uncovered</th>
+                <th class="num">C++ Time</th>
+                <th class="num">BE Hits (Cash)</th>
+                <th class="num">BE Prob</th>
+              </tr>
+            </thead>
+            <tbody id="bench-summary-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Optimizer Non-Redundancy Audit</h2>
+              <p class="panel-desc">C++ simulated annealing &amp; unique-draw analysis proving no single bet can be dropped.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th class="num">Bets</th>
+                  <th class="num">Removable</th>
+                  <th class="num">Min Unique Draws</th>
+                  <th class="num">Max Unique Draws</th>
+                </tr>
+              </thead>
+              <tbody id="bench-opt-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">External Benchmarks &amp; Literature</h2>
+              <p class="panel-desc">Comparison against match-any-prize covering designs (where t &lt; k allows far fewer bets).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Game / Design</th>
+                  <th>Match Rule</th>
+                  <th class="num">Min Bets</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>今彩539 (Jincai 539)</td>
+                  <td>t = 2 of 5 (39 balls)</td>
+                  <td class="num">23</td>
+                  <td>twlotto.vercel.app</td>
+                </tr>
+                <tr>
+                  <td>大樂透 (Big Lotto 6/49)</td>
+                  <td>t = 3 of 6 + bonus</td>
+                  <td class="num">117</td>
+                  <td>twlotto.vercel.app</td>
+                </tr>
+                <tr>
+                  <td>威力彩 (Power Lotto)</td>
+                  <td>t = 3 of 6 + Zone 2</td>
+                  <td class="num">28</td>
+                  <td>twlotto.vercel.app</td>
+                </tr>
+                <tr>
+                  <td>UK National Lottery 6/59</td>
+                  <td>t = 2 of 6 (59 balls)</td>
+                  <td class="num">27</td>
+                  <td>Cushing &amp; Stewart (2023)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Baseline Progression for Active Game</h2>
+            <p id="bench-baseline-desc" class="panel-desc">Comparison of covering constructions for the currently selected game.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Construction</th>
+                <th class="num">Bets</th>
+                <th class="num">Cost (NT$)</th>
+                <th class="num">vs Naive</th>
+                <th>Valid 100% Cover</th>
+              </tr>
+            </thead>
+            <tbody id="bench-baseline-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Marshall Hall H₂₀ Inequivalence Classes (39-pick-4)</h2>
+            <p class="panel-desc">All 3 classes share identical 4-row and 5-row inner-product profiles, yet are strictly separated by their 6-row Hall-set containment distributions across C(20,6) = 38,760 subsets.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>4-Row Profile</th>
+                <th>6-Row Hall-Set Profile (0 / 1 / 2 / 3 Hall sets)</th>
+              </tr>
+            </thead>
+            <tbody id="bench-h20-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>twlottopick — Pure HTML5 / CSS3 / Vanilla JS · 100% offline capable · NT$25 per bet</span>
+    <span><a href="../docs/explanation.html">Read the full Mathematical Monograph &amp; Formal Proofs →</a></span>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
